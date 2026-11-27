@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURELIA | Cocina de Autor & Brasas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0b0a09',
+                        charcoal: '#141210',
+                        ember: '#d97706',
+                        gold: '#e5b869',
+                        cream: '#f5f0e6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0a09;
+            color: #f5f0e6;
+            overflow-x: hidden;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(36px);
+            transition: all 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-left {
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: all 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal-left.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal-right.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        @keyframes kenBurns {
+            0% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.08) translate(-1%, -1%); }
+            100% { transform: scale(1) translate(0, 0); }
+        }
+        .animate-ken-burns {
+            animation: kenBurns 22s ease-in-out infinite;
+        }
+
+        @keyframes shimmerGold {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        .text-gold-shimmer {
+            background: linear-gradient(90deg, #c5933e 0%, #fce1a6 45%, #d49b38 70%, #c5933e 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmerGold 5s linear infinite;
+        }
+
+        .glass-dark {
+            background: rgba(16, 14, 12, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(229, 184, 105, 0.14);
+        }
+
+        .nav-item {
+            position: relative;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -4px;
+            width: 0;
+            height: 1.5px;
+            background: #e5b869;
+            transition: all 0.35s ease;
+            transform: translateX(-50%);
+        }
+        .nav-item:hover::after {
+            width: 100%;
+        }
+
+        #scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #d97706, #fde047);
+            z-index: 60;
+            width: 0%;
+            transition: width 0.1s ease-out;
+        }
+
+        .coverflow-stage {
+            perspective: 1600px;
+        }
+        .coverflow-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            will-change: transform, opacity;
+            transition:
+                transform 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.6s ease,
+                border-color 0.6s ease;
+        }
+        .coverflow-card img {
+            image-rendering: -webkit-optimize-contrast;
+            transform: translateZ(0);
+        }
+        .coverflow-card.no-transition {
+            transition: none !important;
+        }
+        .coverflow-card.is-active {
+            border-color: rgba(253, 224, 71, 0.95);
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                0 0 42px rgba(245, 158, 11, 0.55);
+        }
+        .coverflow-card:not(.is-active):hover {
+            border-color: rgba(253, 224, 71, 0.6);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 22px rgba(245,158,11,0.3);
+        }
+
+        @keyframes cardSheen {
+            0% { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(260%) skewX(-22deg); }
+        }
+        .coverflow-card.is-active .card-sheen {
+            animation: cardSheen 3.8s ease-in-out infinite;
+        }
+
+        @keyframes fadeInCard {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulseNewOrder {
+            0%, 100% { border-color: rgba(245, 158, 11, 0.65); }
+            50% { border-color: rgba(16, 185, 129, 0.85); }
+        }
+        .order-card-new {
+            animation: pulseNewOrder 2.4s ease-in-out infinite;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0a09; }
+        ::-webkit-scrollbar-thumb { background: #3b3228; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #e5b869; }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500 selection:text-black">
+
+<div id="scroll-progress"></div>
+
+<!-- HEADER / NAVEGACIÓN -->
+<header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-5">
+    <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
+        <a href="#inicio" class="flex items-center gap-3 group">
+            <div class="w-11 h-11 rounded-full border border-amber-400/50 flex items-center justify-center bg-amber-500/10 group-hover:bg-amber-500/20 group-hover:rotate-12 transition-all duration-500">
+                <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 2C9 6 7 9.5 7 13a5 5 0 0 0 10 0c0-3.5-2-7-5-11z" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 18v4M9 22h6" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <span class="font-serif text-2xl sm:text-3xl font-bold tracking-[0.18em] text-white block leading-none">AURELIA</span>
+                <span class="text-[9px] uppercase tracking-[0.35em] text-amber-400/90 block mt-1">Fuego &amp; Origen</span>
+            </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.2em] font-medium text-stone-300">
+            <a href="#inicio" class="nav-item hover:text-amber-300 transition-colors">Inicio</a>
+            <a href="#carta" class="nav-item hover:text-amber-300 transition-colors">La Carta</a>
+            <a href="#experiencia" class="nav-item hover:text-amber-300 transition-colors">Cava &amp; Chef</a>
+            <a href="#horarios" class="nav-item hover:text-amber-300 transition-colors">Horarios</a>
+            <a href="#reservas" class="nav-item hover:text-amber-300 transition-colors">Reservas</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5 sm:gap-3.5">
+            <button id="open-order-btn" class="relative p-2.5 rounded-full border border-stone-700 hover:border-amber-400/60 bg-stone-900/70 text-stone-200 hover:text-amber-300 transition-all" title="Ver mi comida">
+                <i class="fa-solid fa-utensils text-sm"></i>
+                <span id="order-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-stone-950 text-[11px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <a href="#reservas" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-400 text-stone-950 font-bold text-xs uppercase tracking-wider hover:shadow-[0_0_25px_rgba(245,158,11,0.45)] hover:scale-105 active:scale-95 transition-all">
+                <span>Reservar Mesa</span>
+            </a>
+
+            <button id="admin-lock-btn" type="button" class="relative p-2.5 rounded-full border border-stone-700/90 hover:border-amber-400/70 bg-stone-900/80 text-stone-400 hover:text-amber-300 transition-all" title="Acceso Administración">
+                <i id="admin-lock-icon" class="fa-solid fa-lock text-sm"></i>
+                <span id="nav-pending-orders-badge" class="hidden absolute -top-0.5 -right-0.5 flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.9)]"></span>
+                </span>
+            </button>
+
+            <button id="mobile-toggle" class="md:hidden p-2.5 rounded-lg border border-stone-800 text-stone-200 hover:text-amber-400" aria-label="Menú">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="mobile-nav" class="hidden md:hidden glass-dark mt-4 mx-4 rounded-2xl p-6 flex flex-col gap-4 text-sm uppercase tracking-widest border border-amber-500/20">
+        <a href="#inicio" class="mobile-nav-link py-1.5 hover:text-amber-400">Inicio</a>
+        <a href="#carta" class="mobile-nav-link py-1.5 hover:text-amber-400">La Carta</a>
+        <a href="#experiencia" class="mobile-nav-link py-1.5 hover:text-amber-400">Cava &amp; Chef</a>
+        <a href="#horarios" class="mobile-nav-link py-1.5 hover:text-amber-400">Horarios</a>
+        <a href="#reservas" class="mobile-nav-link py-2.5 text-center rounded-xl bg-amber-500 text-stone-950 font-bold">Reservar Mesa</a>
+    </div>
+</header>
+
+<!-- SECCIÓN HERO & CARRUSEL COVERFLOW -->
+<section id="inicio" class="relative min-h-screen flex flex-col justify-between overflow-hidden pt-24 sm:pt-28 pb-10 bg-[#080706]">
+    <div class="absolute inset-0 z-0">
+        <img id="hero-featured-img" src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1920&q=85" alt="Café de especialidad y gastronomía Aurelia" class="w-full h-full object-cover animate-ken-burns opacity-60 transition-opacity duration-700">
+        <div class="absolute inset-0 bg-gradient-to-r from-[#070605]/95 via-[#090807]/65 to-[#070605]/30"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-[#070605]/75 via-transparent to-[#060504]"></div>
+    </div>
+
+    <canvas id="ember-canvas" class="absolute inset-0 z-10 pointer-events-none"></canvas>
+
+    <div class="relative z-20 max-w-6xl w-full mx-auto px-6 pt-3 sm:pt-6">
+        <div class="max-w-xl text-left">
+            <span id="hero-dynamic-tag" class="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-amber-400 font-semibold mb-3">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                Café de Especialidad &amp; Alta Cocina
+            </span>
+
+            <h1 class="font-serif text-4xl sm:text-6xl md:text-[4.15rem] font-bold tracking-tight text-[#fbf7f0] leading-[1.05] mb-4 drop-shadow-lg">
+                Café Artesanal &amp;<br>
+                <span class="text-gold-shimmer">Cocina de Autor</span>
+            </h1>
+
+            <p class="text-stone-200/90 max-w-md text-sm sm:text-base font-normal leading-relaxed mb-6 drop-shadow">
+                Una combinación perfecta de sabor, fuego lento, ambiente íntimo y momentos inolvidables en cada servicio.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3.5 mb-5">
+                <a href="#carta" class="px-7 py-3.5 rounded-full bg-[#f0c674] hover:bg-[#f7d388] text-stone-950 font-bold text-xs sm:text-sm tracking-wide shadow-[0_0_28px_rgba(240,198,116,0.42)] hover:shadow-[0_0_36px_rgba(240,198,116,0.7)] hover:-translate-y-0.5 transition-all inline-flex items-center gap-2.5">
+                    <span>Explorar La Carta</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+                <a href="#reservas" class="px-6 py-3.5 rounded-full border border-amber-400/45 bg-black/50 backdrop-blur-md hover:border-amber-300 text-amber-200 text-xs sm:text-sm font-semibold tracking-wide transition-all">
+                    Reservar Mesa
+                </a>
+            </div>
+
+            <div class="inline-flex flex-wrap items-center gap-3 px-4 py-2 rounded-2xl sm:rounded-full bg-black/65 backdrop-blur-md border border-amber-400/35 shadow-lg">
+                <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-amber-400 font-bold">
+                    <i class="fa-solid fa-fire text-amber-400"></i> Combo Destacado:
+                </span>
+                <span id="hero-featured-caption" class="font-serif text-sm sm:text-base text-white font-semibold">Combo Smash Burger &amp; Papas · $22.500</span>
+                <div class="flex items-center gap-1.5 ml-1">
+                    <button type="button" onclick="openProductDetailByTitle('Combo Smash Burger & Papas')" class="px-2.5 py-1 rounded-full bg-stone-800 hover:bg-stone-700 text-amber-300 text-[10px] font-bold transition-all" title="Ver detalle">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                    <button type="button" onclick="addActiveComboToOrder()" class="px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 text-[10px] font-extrabold uppercase tracking-wider transition-all active:scale-95">
+                        + Pedir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="coverflow-wrapper" class="relative z-20 w-full max-w-7xl mx-auto px-4 mt-6 sm:mt-8 select-none">
+        <div class="flex items-center justify-center gap-2 mb-3">
+            <span class="h-[1px] w-8 bg-gradient-to-r from-transparent to-amber-400/60"></span>
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-amber-300/90 font-bold">Combos &amp; Ofertas Exclusivas</span>
+            <span class="h-[1px] w-8 bg-gradient-to-l from-transparent to-amber-400/60"></span>
+        </div>
+
+        <div class="relative h-[245px] sm:h-[285px] md:h-[310px] flex items-center justify-center">
+            <button id="cf-prev" type="button" aria-label="Combo anterior" class="absolute left-2 sm:left-6 md:left-10 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-stone-500/60 bg-black/70 hover:bg-amber-400 hover:border-amber-400 text-stone-200 hover:text-stone-950 backdrop-blur-md flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+
+            <div id="coverflow-track" class="coverflow-stage relative w-full h-full overflow-visible cursor-grab active:cursor-grabbing"></div>
+
+            <button id="cf-next" type="button" aria-label="Siguiente combo" class="absolute right-2 sm:right-6 md:right-10 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-stone-500/60 bg-black/70 hover:bg-amber-400 hover:border-amber-400 text-stone-200 hover:text-stone-950 backdrop-blur-md flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg">
+                <i class="fa-solid fa-arrow-right text-sm"></i>
+            </button>
+        </div>
+
+        <div class="mt-3 sm:mt-4 flex flex-col items-center">
+            <div class="w-48 sm:w-72 h-[1px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent mb-3"></div>
+            <div id="cf-indicators" class="flex items-center justify-center gap-2"></div>
+        </div>
+    </div>
+</section>
+
+<!-- SECCIÓN LA CARTA -->
+<section id="carta" class="py-24 px-6 max-w-7xl mx-auto">
+    <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+        <span class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold block mb-3">Gastronomía de Autor</span>
+        <h2 class="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold mb-4">Nuestra Carta de Temporada</h2>
+        <p class="text-stone-400 text-sm sm:text-base">Seleccioná una categoría para descubrir nuestros platos o agregalos a tu comanda para pedir en mesa o retiro.</p>
+    </div>
+
+    <div id="menu-closed-notice" class="hidden max-w-2xl mx-auto mb-8 p-5 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-center">
+        <div class="flex items-center justify-center gap-2 text-rose-300 font-bold text-sm mb-1"><i class="fa-solid fa-store-slash"></i> En este momento estamos cerrados</div>
+        <p class="text-xs text-stone-300">Por ahora no estamos tomando pedidos. Volvé a visitarnos cuando reabramos.</p>
+    </div>
+
+    <div id="menu-filters" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-12 reveal">
+        <button onclick="filterMenu('Todos')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold transition-all bg-amber-500 text-stone-950 shadow-[0_0_20px_rgba(245,158,11,0.3)]">Todos</button>
+        <button onclick="filterMenu('Entradas')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Entradas</button>
+        <button onclick="filterMenu('Brasas & Principales')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Brasas &amp; Principales</button>
+        <button onclick="filterMenu('Postres')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Postres</button>
+        <button onclick="filterMenu('Desayunos & Meriendas')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Desayunos &amp; Meriendas</button>
+        <button onclick="filterMenu('Bebidas')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Bebidas</button>
+        <button onclick="filterMenu('Coctelería & Vinos')" class="menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50">Coctelería &amp; Vinos</button>
+    </div>
+
+    <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+</section>
+
+<!-- SECCIÓN EXPERIENCIA / DEGUSTACIÓN -->
+<section id="experiencia" class="py-24 px-6 bg-gradient-to-b from-charcoal via-obsidian to-charcoal border-y border-stone-900 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="reveal-left space-y-6">
+                <span class="inline-block py-1 px-3.5 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-[11px] uppercase tracking-[0.25em] font-bold">Menú Degustación 7 Pasos</span>
+                <h2 class="font-serif text-4xl sm:text-5xl font-semibold leading-tight">
+                    Un recorrido por los sabores de <span class="italic text-gold-shimmer">nuestra tierra</span>
+                </h2>
+                <p class="text-stone-300 leading-relaxed text-sm sm:text-base">
+                    Diseñado por nuestro Chef Ejecutivo <strong class="text-amber-200">Mateo Villalba</strong>, este viaje gastronómico combina técnicas de vanguardia con recetas heredadas, acompañado paso a paso por vinos de edición limitada.
+                </p>
+
+                <div class="space-y-3 pt-2">
+                    <div class="p-4 rounded-2xl bg-stone-900/80 border border-stone-800 flex items-center justify-between hover:border-amber-500/40 transition-colors">
+                        <div>
+                            <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Experiencia Completa</span>
+                            <h4 class="font-serif text-xl text-white">Menú Degustación 7 Tiempos</h4>
+                        </div>
+                        <span class="font-serif text-2xl font-bold text-amber-300">$68.000</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-stone-900/80 border border-stone-800 flex items-center justify-between hover:border-amber-500/40 transition-colors">
+                        <div>
+                            <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Opcional Sommelier</span>
+                            <h4 class="font-serif text-xl text-white">Maridaje de Vinos de Autor (5 Copas)</h4>
+                        </div>
+                        <span class="font-serif text-2xl font-bold text-amber-300">$34.000</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal-right grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="rounded-3xl overflow-hidden border border-stone-800 bg-stone-900/60 shadow-2xl group">
+                    <div class="h-64 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=700&q=80" alt="Chef en cocina" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                    </div>
+                    <div class="p-5">
+                        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Chef Ejecutivo</span>
+                        <h3 class="font-serif text-2xl font-bold text-white mt-0.5">Mateo Villalba</h3>
+                        <p class="text-xs text-stone-400 mt-2 leading-relaxed">"Cocinamos con respeto absoluto por el fuego lento y la estacionalidad real."</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col justify-between gap-5">
+                    <div class="p-6 rounded-3xl bg-stone-900/80 border border-stone-800 flex-1 flex flex-col justify-between hover:border-amber-500/30 transition-colors">
+                        <div class="text-amber-400 text-xs flex gap-1 mb-3">
+                            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="font-serif italic text-lg text-stone-200 leading-snug">"El ojo de bife madurado y el volcán de dulce de leche son de otro planeta. Atención impecable."</p>
+                        <div class="mt-4 pt-3 border-t border-stone-800/80">
+                            <span class="text-xs font-bold text-white block">Valentina M.</span>
+                            <span class="text-[11px] text-stone-500">Guía Gastronómica 2026</span>
+                        </div>
+                    </div>
+
+                    <div class="p-6 rounded-3xl bg-gradient-to-br from-amber-500/20 to-stone-900 border border-amber-500/30">
+                        <span class="text-xs uppercase tracking-widest text-amber-300 font-bold block mb-1">Salón Privado</span>
+                        <p class="text-xs text-stone-300 leading-relaxed">Contamos con cava privada para celebraciones íntimas y cenas corporativas de hasta 16 comensales.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECCIÓN HORARIOS -->
+<section id="horarios" class="py-24 px-6 max-w-6xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto mb-12 reveal">
+        <span class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold block mb-3">Te Esperamos</span>
+        <h2 class="font-serif text-4xl sm:text-5xl font-semibold mb-4">Horarios de Atención</h2>
+        <div id="live-open-status" class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-stone-900 border border-stone-700 text-xs font-semibold text-stone-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Verificando horario actual...</span>
+        </div>
+    </div>
+
+    <div id="hours-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 reveal"></div>
+</section>
+
+<!-- SECCIÓN RESERVAS -->
+<section id="reservas" class="py-24 px-6 max-w-6xl mx-auto">
+    <div class="rounded-[2.5rem] bg-charcoal border border-stone-800 p-8 sm:p-12 md:p-16 shadow-2xl relative overflow-hidden reveal">
+        <div class="absolute -top-24 -right-24 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+            <div class="lg:col-span-5 space-y-5">
+                <span class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold block">Reservaciones</span>
+                <h2 class="font-serif text-4xl sm:text-5xl font-semibold leading-tight">Asegurá tu mesa esta noche</h2>
+                <p class="text-stone-400 text-sm leading-relaxed">
+                    Completá los datos de tu visita y confirmaremos tu mesa al instante. Para grupos mayores a 8 personas, coordinamos un menú especial a medida.
+                </p>
+                <div class="space-y-3 pt-3 text-xs text-stone-300">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-location-dot text-amber-400 w-4"></i>
+                        <span>Av. Belgrano 485, Centro Histórico</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-clock text-amber-400 w-4"></i>
+                        <span>Martes a Domingo · 12:30 a 15:30 hs | 20:00 a 00:30 hs</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-phone text-amber-400 w-4"></i>
+                        <span>+54 9 388 590-7688</span>
+                    </div>
+                </div>
+            </div>
+
+            <form id="reservation-form" class="lg:col-span-7 bg-obsidian/90 p-6 sm:p-8 rounded-3xl border border-stone-800 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Nombre y Apellido *</label>
+                        <input type="text" id="res-name" required placeholder="Ej: Sofía Fernández" class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Teléfono / WhatsApp *</label>
+                        <input type="tel" id="res-phone" required placeholder="Ej: +54 9 388..." class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Fecha *</label>
+                        <input type="date" id="res-date" required class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Horario *</label>
+                        <select id="res-time" class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                            <option value="13:00 hs">13:00 hs (Almuerzo)</option>
+                            <option value="14:15 hs">14:15 hs (Almuerzo)</option>
+                            <option value="20:30 hs" selected>20:30 hs (Cena)</option>
+                            <option value="21:30 hs">21:30 hs (Cena)</option>
+                            <option value="22:30 hs">22:30 hs (Cena)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Comensales *</label>
+                        <select id="res-guests" class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                            <option value="2 Personas">2 Personas</option>
+                            <option value="3 Personas">3 Personas</option>
+                            <option value="4 Personas">4 Personas</option>
+                            <option value="6 Personas">6 Personas</option>
+                            <option value="8+ Personas">8+ Personas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] uppercase tracking-wider text-stone-400 font-semibold mb-1.5">Sector o Preferencia Especial</label>
+                    <input type="text" id="res-notes" placeholder="Ej: Mesa junto a la cava, aniversario, opción sin TACC..." class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400 transition-colors">
+                </div>
+
+                <button type="submit" class="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 text-stone-950 font-extrabold text-xs uppercase tracking-[0.2em] hover:shadow-[0_0_25px_rgba(245,158,11,0.4)] transition-all flex items-center justify-center gap-2.5">
+                    <i class="fa-solid fa-calendar-check text-base"></i>
+                    <span>Confirmar Reserva</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-obsidian border-t border-stone-900 py-14 px-6">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="text-center md:text-left">
+            <span class="font-serif text-2xl font-bold tracking-[0.2em] text-white">AURELIA</span>
+            <p class="text-xs text-stone-500 mt-1">Cocina de Autor &amp; Brasas · Todos los derechos reservados © 2026</p>
+        </div>
+        <div class="flex items-center gap-5 text-lg text-stone-400">
+            <a href="#" aria-label="Instagram" class="w-10 h-10 rounded-full border border-stone-800 flex items-center justify-center hover:border-amber-400 hover:text-amber-400 transition-all"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://wa.me/5493885907688" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-10 h-10 rounded-full border border-stone-800 flex items-center justify-center hover:border-amber-400 hover:text-amber-400 transition-all"><i class="fa-brands fa-whatsapp"></i></a>
+            <a href="#" aria-label="Ubicación" class="w-10 h-10 rounded-full border border-stone-800 flex items-center justify-center hover:border-amber-400 hover:text-amber-400 transition-all"><i class="fa-solid fa-map-pin"></i></a>
+        </div>
+    </div>
+</footer>
+
+<!-- DRAWER MI COMIDA (CARRITO DEL CLIENTE) -->
+<div id="order-drawer" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden justify-end">
+    <div class="bg-charcoal border-l border-stone-800 w-full max-w-md h-full p-5 sm:p-6 flex flex-col justify-between shadow-2xl overflow-y-auto">
+        <div>
+            <div class="flex items-center justify-between pb-3.5 border-b border-stone-800">
+                <h3 class="font-serif text-2xl font-bold text-white flex items-center gap-2.5">
+                    <i class="fa-solid fa-utensils text-amber-400 text-base"></i> Mi Comida
+                </h3>
+                <button id="close-order-btn" class="p-2 rounded-full hover:bg-stone-800 text-stone-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div id="order-items-list" class="py-4 space-y-3 overflow-y-auto max-h-[30vh]">
+                <p class="text-stone-500 text-center py-6 text-sm">Aún no agregaste platos a tu comanda.</p>
+            </div>
+
+            <div id="cart-suggestions-section" class="border-t border-stone-800 pt-3.5 mt-1 hidden">
+                <span class="text-[11px] uppercase tracking-wider text-amber-400 font-bold block mb-2">Combinalo con:</span>
+                <div id="cart-suggestions" class="grid grid-cols-3 gap-2"></div>
+            </div>
+        </div>
+
+        <div class="border-t border-stone-800 pt-3.5 mt-3 space-y-3">
+            <div class="p-3.5 rounded-2xl bg-obsidian/90 border border-stone-800 space-y-2.5">
+                <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-receipt"></i> Datos de tu Pedido
+                </span>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="order-customer-name" placeholder="Tu Nombre *" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                    <select id="order-customer-mode" onchange="toggleOrderModeFields()" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <option value="En Salón / Mesa">En Salón / Mesa</option>
+                        <option value="Retiro en Local">Retiro en Local</option>
+                        <option value="Delivery">Delivery</option>
+                    </select>
+                </div>
+
+                <div id="order-table-group" class="relative">
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-chair absolute left-3 top-1/2 -translate-y-1/2 text-amber-400/80 text-xs"></i>
+                            <input type="text" id="order-table-number" placeholder="Número de Mesa * (ej: 4)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="order-phone-group" class="hidden space-y-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-phone absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400/80 text-xs"></i>
+                        <input type="tel" id="order-customer-phone" placeholder="Número de Teléfono / WhatsApp *" class="w-full pl-8 pr-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div id="order-address-wrap" class="hidden relative">
+                        <i class="fa-solid fa-location-dot absolute left-3 top-1/2 -translate-y-1/2 text-amber-400/80 text-xs"></i>
+                        <input type="text" id="order-customer-address" placeholder="Dirección de entrega (calle y altura) *" class="w-full pl-8 pr-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <input type="text" id="order-customer-note" placeholder="Nota opcional (ej: punto de carne, sin cebolla...)" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:outline-none focus:border-amber-400">
+            </div>
+
+            <div class="flex justify-between items-center">
+                <span class="text-sm text-stone-400 uppercase tracking-wider">Total Estimado</span>
+                <span id="order-total" class="font-serif text-2xl font-bold text-amber-400">$0</span>
+            </div>
+
+            <button onclick="openConfirmOrderModal()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-extrabold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2.5 shadow-[0_0_22px_rgba(245,158,11,0.35)] active:scale-[0.99]">
+                <i class="fa-solid fa-paper-plane text-sm"></i>
+                <span>Enviar Pedido</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CONFIRMACIÓN DE PEDIDO CON CÓDIGO DE MESA -->
+<div id="confirm-table-code-modal" class="fixed inset-0 z-[90] bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-charcoal border border-amber-500/45 max-w-md w-full p-7 rounded-3xl shadow-2xl relative">
+        <button type="button" onclick="closeConfirmOrderModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-stone-800 text-stone-400 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-amber-400 flex items-center justify-center mx-auto mb-4 text-xl">
+            <i class="fa-solid fa-key"></i>
+        </div>
+
+        <h3 class="font-serif text-2xl sm:text-3xl font-bold text-white text-center mb-1">Confirmar Pedido</h3>
+        <p id="confirm-modal-subtitle" class="text-xs text-stone-400 text-center mb-4">Ingresá el <strong class="text-amber-300">Código de Mesa / Seguridad</strong> para enviar tu comanda directamente al propietario.</p>
+
+        <div id="confirm-order-preview" class="p-3.5 rounded-2xl bg-obsidian border border-stone-800 text-xs text-stone-300 space-y-1.5 mb-4"></div>
+
+        <form id="confirm-table-code-form" class="space-y-4">
+            <div>
+                <label class="block text-[11px] uppercase tracking-wider text-amber-400 font-bold mb-1.5">Código de Mesa del Cliente *</label>
+                <input type="text" id="client-table-code-input" required autocomplete="off" placeholder="Introducir el código de mesa" class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-center text-sm sm:text-base font-bold tracking-[0.12em] text-white uppercase focus:outline-none focus:border-amber-400">
+            </div>
+
+            <p id="table-code-error" class="text-xs text-rose-400 hidden text-center font-medium">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i> Código de mesa incorrecto. Consultalo en tu mesa o con el mozo.
+            </p>
+
+            <div class="flex flex-col gap-2.5 pt-1">
+                <button type="submit" id="confirm-order-submit-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-95 text-stone-950 font-extrabold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-check-circle text-base"></i>
+                    <span id="confirm-order-submit-label">Confirmar y Enviar al Propietario</span>
+                </button>
+                <button type="button" onclick="closeConfirmOrderModal()" class="w-full py-2.5 rounded-xl border border-stone-700 text-stone-400 hover:text-white text-xs font-semibold uppercase tracking-wider transition-all">
+                    Volver al Carrito
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL ÉXITO PEDIDO EN SALÓN -->
+<div id="salon-order-success-modal" class="fixed inset-0 z-[95] bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-charcoal border border-emerald-500/45 max-w-md w-full p-8 rounded-3xl text-center shadow-2xl relative">
+        <div class="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400 text-emerald-400 flex items-center justify-center mx-auto mb-5 text-2xl shadow-[0_0_25px_rgba(16,185,129,0.25)]">
+            <i class="fa-solid fa-bell-concierge"></i>
+        </div>
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-extrabold uppercase tracking-[0.22em] mb-2">
+            Comanda Recibida en Cocina
+        </span>
+        <h3 class="font-serif text-3xl font-bold text-white mb-2">¡Pedido Enviado al Propietario!</h3>
+        <p id="salon-order-success-summary" class="text-stone-300 text-sm leading-relaxed mb-6"></p>
+        <button type="button" onclick="closeSalonOrderSuccessModal()" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 text-stone-950 font-extrabold text-xs uppercase tracking-widest hover:opacity-95 transition-all shadow-lg">
+            Entendido · Volver a La Carta
+        </button>
+    </div>
+</div>
+
+<!-- MODAL CONFIRMACIÓN DE RESERVA -->
+<div id="reservation-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-charcoal border border-amber-500/40 max-w-md w-full p-8 rounded-3xl text-center shadow-2xl relative">
+        <div class="w-16 h-16 rounded-full bg-amber-500/15 border border-amber-400 text-amber-400 flex items-center justify-center mx-auto mb-5 text-2xl">
+            <i class="fa-solid fa-champagne-glasses"></i>
+        </div>
+        <h3 class="font-serif text-3xl font-bold text-white mb-2">¡Solicitud Registrada!</h3>
+        <p id="reservation-summary" class="text-stone-300 text-sm leading-relaxed mb-6"></p>
+        <div class="flex flex-col sm:flex-row gap-3">
+            <button id="send-res-wa" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-500 text-stone-950 font-bold text-xs uppercase tracking-wider hover:opacity-95 transition-all flex items-center justify-center gap-2">
+                <i class="fa-brands fa-whatsapp text-base"></i> Enviar por WhatsApp
+            </button>
+            <button onclick="closeReservationModal()" class="py-3.5 px-5 rounded-xl border border-stone-700 text-stone-300 font-semibold text-xs uppercase tracking-wider hover:bg-stone-800 transition-all">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICACIÓN -->
+<div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-3 px-5 py-3.5 rounded-2xl bg-stone-900 border border-amber-500/40 text-white text-xs font-semibold shadow-2xl">
+    <i class="fa-solid fa-circle-check text-amber-400 text-base"></i>
+    <span id="toast-text">Plato agregado a tu comanda</span>
+</div>
+
+<!-- MODAL ACCESO ADMINISTRACIÓN -->
+<div id="admin-login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-charcoal border border-amber-500/40 max-w-sm w-full p-7 rounded-3xl shadow-2xl relative">
+        <button type="button" onclick="closeAdminLogin()" class="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-stone-800 text-stone-400 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/50 text-amber-400 flex items-center justify-center mx-auto mb-4 text-xl">
+            <i class="fa-solid fa-lock"></i>
+        </div>
+        <h3 class="font-serif text-2xl font-bold text-white text-center mb-1">Acceso Propietario</h3>
+        <p class="text-xs text-stone-400 text-center mb-5">Ingresa la clave del propietario</p>
+        <form id="admin-login-form" class="space-y-4">
+            <div>
+                <input type="password" id="admin-password-input" required placeholder="Contraseña de administración" class="w-full px-4 py-3 rounded-xl bg-stone-900 border border-stone-700 text-sm text-white focus:outline-none focus:border-amber-400">
+            </div>
+            <p id="admin-login-error" class="text-xs text-rose-400 hidden text-center font-medium">Contraseña incorrecta. Intentá nuevamente.</p>
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 text-stone-950 font-extrabold text-xs uppercase tracking-widest hover:opacity-95 transition-all">
+                Ingresar al Panel
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DETALLE DE PRODUCTO -->
+<div id="product-detail-modal" class="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-charcoal border border-amber-500/40 max-w-lg w-full rounded-3xl overflow-hidden shadow-2xl relative flex flex-col">
+        <button type="button" onclick="closeProductDetailModal()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/70 border border-stone-700 text-stone-300 hover:text-white flex items-center justify-center text-base backdrop-blur-md">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div id="detail-modal-content"></div>
+    </div>
+</div>
+
+<!-- LIGHTBOX VISTA AMPLIADA HD -->
+<div id="image-lightbox-modal" class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="relative max-w-4xl max-h-[90vh] w-full flex flex-col items-center">
+        <button type="button" onclick="closeImageLightbox()" class="absolute -top-12 right-0 w-10 h-10 rounded-full bg-stone-900 border border-stone-700 text-stone-300 hover:text-white flex items-center justify-center text-lg z-10 shadow-lg" title="Cerrar vista ampliada">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="lightbox-img" src="" alt="Vista ampliada de alta definición" class="max-w-full max-h-[82vh] rounded-2xl object-contain border border-amber-500/40 shadow-2xl">
+        <span class="text-xs text-stone-400 mt-3 uppercase tracking-widest font-semibold">AURELIA · Vista Previa de Imagen en HD</span>
+    </div>
+</div>
+
+<!-- PANEL DE GESTIÓN PROPIETARIO -->
+<div id="admin-panel-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-charcoal border border-amber-500/35 w-full max-w-5xl h-[92vh] max-h-[880px] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="flex-shrink-0 bg-obsidian border-b border-stone-800 sticky top-0 z-20">
+            <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-2xl font-bold text-white leading-none">Panel de Gestión AURELIA</h3>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <span class="text-[11px] text-stone-400">Edición de catálogo y pedidos en vivo</span>
+                            <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                                <span id="cloud-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="cloud-sync-text">Conectando nube...</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="resetAllStoreData()" class="px-3.5 py-2 rounded-xl border border-stone-700 hover:border-rose-500/50 text-stone-300 hover:text-rose-300 text-xs font-semibold transition-all" title="Restaurar datos originales">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Restaurar
+                    </button>
+                    <button type="button" onclick="closeAdminPanel()" class="px-4 py-2 rounded-xl bg-amber-500 text-stone-950 font-bold text-xs uppercase tracking-wider hover:bg-amber-400 transition-all">
+                        Listo
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-6 pt-2 bg-obsidian/60 flex gap-2 overflow-x-auto">
+                <button type="button" onclick="switchAdminTab('orders')" id="tab-btn-orders" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-bold uppercase tracking-wider bg-charcoal text-amber-400 border-t border-x border-stone-800 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>Pedidos en Vivo</span>
+                    <span id="admin-orders-tab-badge" class="px-2 py-0.5 rounded-full bg-emerald-500 text-stone-950 text-[10px] font-extrabold">0</span>
+                </button>
+                <button type="button" onclick="switchAdminTab('reservations')" id="tab-btn-reservations" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-white">
+                    <i class="fa-solid fa-calendar-check mr-1.5"></i> Reservas
+                    <span id="admin-reservations-badge" class="px-2 py-0.5 rounded-full bg-amber-500 text-stone-950 text-[10px] font-extrabold">0</span>
+                </button>
+                <button type="button" onclick="switchAdminTab('combos')" id="tab-btn-combos" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-white">
+                    <i class="fa-solid fa-fire mr-1.5"></i> Combos &amp; Ofertas
+                </button>
+                <button type="button" onclick="switchAdminTab('menu')" id="tab-btn-menu" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-white">
+                    <i class="fa-solid fa-utensils mr-1.5"></i> Platos de La Carta
+                </button>
+                <button type="button" onclick="switchAdminTab('hours')" id="tab-btn-hours" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-white">
+                    <i class="fa-solid fa-clock mr-1.5"></i> Horarios de Atención
+                </button>
+            </div>
+        </div>
+
+        <div class="p-6 overflow-y-auto flex-1 space-y-6">
+            <!-- PESTAÑA 1: PEDIDOS EN VIVO -->
+            <div id="admin-tab-orders" class="space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-obsidian border border-stone-800">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="live-monitor-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+                            <span id="live-monitor-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="live-monitor-status-text">Monitor Activo</span>
+                        </span>
+
+                        <button type="button" id="toggle-live-monitor-btn" onclick="toggleLiveMonitor()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-900 hover:bg-stone-800 border border-stone-700 hover:border-amber-400/50 text-stone-200 text-[11px] font-bold uppercase tracking-wider transition-all" title="Activar o desactivar el monitor en vivo">
+                            <span id="toggle-live-monitor-track" class="w-7 h-4 rounded-full bg-emerald-500/30 border border-emerald-400/60 p-0.5 flex items-center transition-all">
+                                <span id="toggle-live-monitor-thumb" class="w-2.5 h-2.5 rounded-full bg-emerald-400 translate-x-3 transition-transform"></span>
+                            </span>
+                            <span id="toggle-live-monitor-label">Desactivar</span>
+                        </button>
+
+                        <span id="orders-last-sync" class="text-[11px] text-stone-400">Estado en memoria</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 bg-stone-900/90 px-3 py-1.5 rounded-xl border border-amber-500/35">
+                        <label for="admin-table-code-input" class="text-[10px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-key"></i> Código Mesa:
+                        </label>
+                        <input type="text" id="admin-table-code-input" value="2026" maxlength="12" class="w-20 px-2 py-1 rounded-lg bg-obsidian border border-stone-700 text-xs font-extrabold text-center tracking-widest text-white uppercase focus:outline-none focus:border-amber-400">
+                        <button type="button" onclick="saveAdminTableCode()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[10px] uppercase tracking-wider transition-all">
+                            Guardar
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 bg-stone-900/90 px-3 py-1.5 rounded-xl border border-amber-500/35">
+                        <label for="admin-panel-key-input" class="text-[10px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-lock"></i> Clave Panel:
+                        </label>
+                        <input type="text" id="admin-panel-key-input" value="1010" maxlength="24" placeholder="Clave panel" class="w-24 px-2 py-1 rounded-lg bg-obsidian border border-stone-700 text-xs font-bold text-center text-white focus:outline-none focus:border-amber-400">
+                        <button type="button" onclick="saveAdminPanelKey()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[10px] uppercase tracking-wider transition-all">
+                            Guardar
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="simulateIncomingOrder()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-bold transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i> Simular Pedido
+                        </button>
+                        <button type="button" onclick="clearCompletedOrders()" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 text-xs font-semibold transition-all flex items-center gap-1.5" title="Limpiar pedidos ya entregados">
+                            <i class="fa-solid fa-broom"></i> Limpiar Entregados
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="p-4 rounded-2xl bg-obsidian border border-amber-500/30">
+                        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold block mb-1">Pendientes</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="stat-orders-pending" class="font-serif text-3xl font-bold text-white">0</span>
+                            <i class="fa-solid fa-bell text-amber-400/60 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-obsidian border border-sky-500/30">
+                        <span class="text-[10px] uppercase tracking-widest text-sky-400 font-bold block mb-1">En Cocina</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="stat-orders-preparing" class="font-serif text-3xl font-bold text-white">0</span>
+                            <i class="fa-solid fa-fire-burner text-sky-400/60 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-obsidian border border-emerald-500/30">
+                        <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold block mb-1">Entregados</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="stat-orders-delivered" class="font-serif text-3xl font-bold text-white">0</span>
+                            <i class="fa-solid fa-circle-check text-emerald-400/60 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-obsidian border border-amber-400/40">
+                        <span class="text-[10px] uppercase tracking-widest text-amber-300 font-bold block mb-1">Total Recaudado</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="stat-orders-revenue" class="font-serif text-2xl sm:text-3xl font-bold text-amber-300">$0</span>
+                            <i class="fa-solid fa-coins text-amber-300/60 text-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="setOrdersFilter('all')" class="order-filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500 text-stone-950 transition-all">Todos</button>
+                    <button type="button" onclick="setOrdersFilter('pendiente')" class="order-filter-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/40 transition-all">Pendientes</button>
+                    <button type="button" onclick="setOrdersFilter('preparando')" class="order-filter-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-800 hover:border-sky-500/40 transition-all">En Cocina</button>
+                    <button type="button" onclick="setOrdersFilter('entregado')" class="order-filter-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-800 hover:border-emerald-500/40 transition-all">Entregados</button>
+                </div>
+
+                <div id="admin-live-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- PESTAÑA: RESERVAS RECIBIDAS -->
+            <div id="admin-tab-reservations" class="hidden space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-obsidian border border-amber-500/25">
+                    <div>
+                        <h4 class="font-serif text-xl font-bold text-amber-300">Reservas recibidas</h4>
+                        <p class="text-xs text-stone-400 mt-1">Solicitudes registradas en la sesión actual.</p>
+                    </div>
+                    <button type="button" onclick="clearAdminReservations()" class="px-3.5 py-2 rounded-xl border border-stone-700 hover:border-rose-500/50 text-stone-300 hover:text-rose-300 text-xs font-semibold">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Borrar reservas
+                    </button>
+                </div>
+                <div id="admin-reservations-list" class="space-y-3">
+                    <p class="text-sm text-stone-500 text-center py-8">Todavía no hay reservas registradas.</p>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 2: COMBOS & OFERTAS -->
+            <div id="admin-tab-combos" class="hidden space-y-6">
+                <form id="admin-combo-form" class="p-5 rounded-2xl bg-obsidian border border-stone-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 id="combo-form-title" class="font-serif text-xl font-bold text-amber-300">Agregar Nuevo Combo / Oferta</h4>
+                        <button type="button" id="cancel-combo-edit" onclick="resetComboForm()" class="hidden text-xs text-stone-400 hover:text-white underline">Cancelar edición</button>
+                    </div>
+                    <input type="hidden" id="edit-combo-index" value="-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="combo-title" required placeholder="Título (ej: Combo Merienda)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <input type="text" id="combo-badge" placeholder="Etiqueta opcional (ej: 20% OFF)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <input type="text" id="combo-includes" required placeholder="Qué incluye (ej: 2 Café + Torta)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="number" id="combo-old-price" placeholder="Precio anterior opcional (ej: 20000)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <input type="number" id="combo-price" required placeholder="Precio oferta (ej: 15500)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="url" id="combo-image" required placeholder="URL o Archivo..." class="w-full px-3 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none" oninput="updateThumbnail('combo')">
+                            <label class="cursor-pointer px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1 transition-all">
+                                <i class="fa-solid fa-camera"></i>
+                                <span>Foto</span>
+                                <input type="file" id="combo-file-input" accept="image/*" onchange="handleImageUpload(event, 'combo')" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-stone-900/60 p-2.5 rounded-xl border border-stone-800">
+                        <img id="combo-preview-img" src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=200&q=80" alt="Vista previa" class="w-12 h-12 rounded-lg object-cover border border-amber-500/30 cursor-pointer hover:scale-105 transition-transform" onclick="openPreviewLightbox(this.src)" title="Hacer clic para ampliar imagen">
+                        <div class="flex flex-col">
+                            <span class="text-[11px] text-stone-400">Vista previa instantánea de la imagen seleccionada</span>
+                            <span class="text-[10px] text-amber-400 font-semibold cursor-pointer hover:underline" onclick="openPreviewLightbox(document.getElementById('combo-preview-img').src)">Click para ver ampliada</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Guardar Combo
+                    </button>
+                </form>
+
+                <div id="admin-combos-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- PESTAÑA 3: PLATOS DE LA CARTA -->
+            <div id="admin-tab-menu" class="hidden space-y-6">
+                <form id="admin-menu-form" class="p-5 rounded-2xl bg-obsidian border border-stone-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 id="menu-form-title" class="font-serif text-xl font-bold text-amber-300">Agregar Nuevo Plato a La Carta</h4>
+                        <button type="button" id="cancel-menu-edit" onclick="resetMenuForm()" class="hidden text-xs text-stone-400 hover:text-white underline">Cancelar edición</button>
+                    </div>
+                    <input type="hidden" id="edit-menu-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="dish-name" required placeholder="Nombre del plato" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <select id="dish-category" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                            <option value="Entradas">Entradas</option>
+                            <option value="Brasas & Principales">Brasas &amp; Principales</option>
+                            <option value="Postres">Postres</option>
+                            <option value="Desayunos & Meriendas">Desayunos &amp; Meriendas</option>
+                            <option value="Bebidas">Bebidas</option>
+                            <option value="Coctelería & Vinos">Coctelería &amp; Vinos</option>
+                        </select>
+                        <input type="number" id="dish-price" required placeholder="Precio (ej: 18500)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" id="dish-badge" placeholder="Etiqueta opcional (ej: Sugerencia Chef)" class="px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="url" id="dish-image" required placeholder="URL o Archivo..." class="w-full px-3 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none" oninput="updateThumbnail('dish')">
+                            <label class="cursor-pointer px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1 transition-all">
+                                <i class="fa-solid fa-camera"></i>
+                                <span>Foto</span>
+                                <input type="file" id="dish-file-input" accept="image/*" onchange="handleImageUpload(event, 'dish')" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-stone-900/60 p-2.5 rounded-xl border border-stone-800">
+                        <img id="dish-preview-img" src="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=200&q=80" alt="Vista previa" class="w-12 h-12 rounded-lg object-cover border border-amber-500/30 cursor-pointer hover:scale-105 transition-transform" onclick="openPreviewLightbox(this.src)" title="Hacer clic para ampliar imagen">
+                        <div class="flex flex-col">
+                            <span class="text-[11px] text-stone-400">Vista previa instantánea de la imagen seleccionada</span>
+                            <span class="text-[10px] text-amber-400 font-semibold cursor-pointer hover:underline" onclick="openPreviewLightbox(document.getElementById('dish-preview-img').src)">Click para ver ampliada</span>
+                        </div>
+                    </div>
+                    <input type="text" id="dish-desc" required placeholder="Descripción e ingredientes principales..." class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Guardar Plato
+                    </button>
+                </form>
+
+                <div class="space-y-3">
+                    <div>
+                        <h5 class="text-sm font-bold text-white">Buscar platos por sección</h5>
+                        <p class="text-[11px] text-stone-400 mt-1">Elegí una categoría para ver solamente esos productos.</p>
+                    </div>
+                    <div id="admin-menu-category-filters" class="flex flex-wrap gap-2">
+                        <button type="button" onclick="filterAdminMenuCategory('Todos')" data-admin-category="Todos" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-stone-950 border border-amber-400">Todos</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Entradas')" data-admin-category="Entradas" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Entradas</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Brasas & Principales')" data-admin-category="Brasas & Principales" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Platos principales</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Desayunos & Meriendas')" data-admin-category="Desayunos & Meriendas" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Desayunos y meriendas</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Bebidas')" data-admin-category="Bebidas" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Bebidas</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Coctelería & Vinos')" data-admin-category="Coctelería & Vinos" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Coctelería y vinos</button>
+                        <button type="button" onclick="filterAdminMenuCategory('Postres')" data-admin-category="Postres" class="admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-700 hover:border-amber-400">Postres</button>
+                    </div>
+                </div>
+                <div id="admin-menu-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- PESTAÑA 4: HORARIOS -->
+            <div id="admin-tab-hours" class="hidden space-y-6">
+                <div class="p-5 rounded-2xl bg-obsidian border border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex-1">
+                        <h4 class="font-serif text-xl font-bold text-amber-300">Estado del local</h4>
+                        <p class="text-xs text-stone-400 mt-1">Al marcar cerrado se deshabilitan los pedidos de la carta, combos y comanda hasta que vuelvas a habilitarlos.</p>
+                        <p id="admin-store-status-label" class="text-xs font-bold mt-2 text-emerald-300">Local habilitado para recibir pedidos</p>
+                    </div>
+                    <label class="inline-flex items-center gap-3 cursor-pointer select-none px-4 py-3 rounded-xl bg-stone-900 border border-stone-700">
+                        <input id="admin-store-closed-toggle" type="checkbox" class="w-5 h-5 accent-rose-500" onchange="toggleManualClosure(this.checked)">
+                        <span class="text-xs font-bold uppercase tracking-wider text-stone-200">Marcar local cerrado</span>
+                    </label>
+                </div>
+                <form id="admin-hour-form" class="p-5 rounded-2xl bg-obsidian border border-stone-800 space-y-4">
+                    <h4 class="font-serif text-xl font-bold text-amber-300">Agregar Nuevo Horario de Atención</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-stone-400 mb-1">Días de atención</label>
+                            <input type="text" id="new-hour-days" required placeholder="Ej: Lunes a Viernes" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white focus:border-amber-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-stone-400 mb-1">Franja horaria</label>
+                            <input type="text" id="new-hour-time" required placeholder="Ej: 09:00 a 16:00 hs" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-xs text-amber-200 font-semibold focus:border-amber-400 focus:outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all">
+                        <i class="fa-solid fa-plus mr-1.5"></i> Agregar Horario
+                    </button>
+                </form>
+
+                <div id="admin-hours-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const DEFAULT_MENU_ITEMS = [
+    {
+        id: 1,
+        name: "Provoleta Ahumada al Quebracho",
+        category: "Entradas",
+        price: 14500,
+        badge: "Clásico de la Casa",
+        image: "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=800&q=80",
+        desc: "Queso provolone estacionado fundido en hierro con tomates reliquia confitados, chimichurri de hierbas frescas y pan de masa madre."
+    },
+    {
+        id: 2,
+        name: "Empanadas de Carne Cortada a Cuchillo",
+        category: "Entradas",
+        price: 11800,
+        badge: "Horno de Barro",
+        image: "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=800&q=80",
+        desc: "Dúo de empanadas jujeñas jugosas con cebolla de verdeo, comino tostado y salsa yasgua artesanal."
+    },
+    {
+        id: 3,
+        name: "Carpaccio de Lomo & Trufa Negra",
+        category: "Entradas",
+        price: 18900,
+        badge: "Sugerencia Chef",
+        image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+        desc: "Finas láminas de lomo curado, lascas de parmesano 24 meses, alcaparras crocantes y emulsión de aceite de trufa."
+    },
+    {
+        id: 4,
+        name: "Ojo de Bife Madurado 35 Días (450g)",
+        category: "Brasas & Principales",
+        price: 36500,
+        badge: "Estrella Brasas",
+        image: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
+        desc: "Corte seleccionado sellado a fuego vivo, acompañado de milhojas de papas andinas, manteca de ajo negro y reducción de Malbec."
+    },
+    {
+        id: 5,
+        name: "Sorrentinos Negros de Langostinos",
+        category: "Brasas & Principales",
+        price: 29400,
+        badge: "Pasta Artesanal",
+        image: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80",
+        desc: "Masa al tinta de calamar rellena de langostinos patagónicos, crema cítrica de limón sutil y crocante de almendras."
+    },
+    {
+        id: 6,
+        name: "Costillar Braseado 8 Horas",
+        category: "Brasas & Principales",
+        price: 34200,
+        badge: "Cocción Lenta",
+        image: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=800&q=80",
+        desc: "Ternera tiernizada en sus jugos con glaseado de miel de caña, puré cremoso de cabutia asada y gremolata."
+    },
+    {
+        id: 7,
+        name: "Volcán Tibio de Dulce de Leche",
+        category: "Postres",
+        price: 12900,
+        badge: "Favorito",
+        image: "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=800&q=80",
+        desc: "Corazón fundido de dulce de leche artesanal acompañado de helado de crema americana y tierra de cacao amargo."
+    },
+    {
+        id: 8,
+        name: "Pavlova de Frutos Rojos del Bosque",
+        category: "Postres",
+        price: 11500,
+        badge: "Fresco",
+        image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80",
+        desc: "Merengue crocante por fuera y suave por dentro, crema diplomática de vainilla de Madagascar y coulis de frambuesa."
+    },
+    {
+        id: 9,
+        name: "Negroni Ahumado en Roble",
+        category: "Coctelería & Vinos",
+        price: 10500,
+        badge: "Barra de Autor",
+        image: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=800&q=80",
+        desc: "Gin botánico, vermouth rosso macerado, bitter italiano y humo natural de astillas de roble francés."
+    },
+    {
+        id: 10,
+        name: "Flat White & Croissant de Manteca",
+        category: "Desayunos & Meriendas",
+        price: 8900,
+        badge: "Especialidad",
+        image: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80",
+        desc: "Doble shot de café de especialidad con leche texturizada y croissant artesanal recién horneado."
+    },
+    {
+        id: 11,
+        name: "Tostadas de Masa Madre & Palta",
+        category: "Desayunos & Meriendas",
+        price: 9800,
+        badge: "Saludable",
+        image: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80",
+        desc: "Pan de masa madre tostado, palta pisada, huevo poché de campo, sésamo tostado y tomates cherry confitados."
+    },
+    {
+        id: 12,
+        name: "Limonada Artesanal de Menta & Jengibre",
+        category: "Bebidas",
+        price: 4900,
+        badge: "Refrescante",
+        image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80",
+        desc: "Jugoso limón exprimido natural, hojas frescas de huerta, jengibre rallado y almíbar suave con hielo en roca."
+    },
+    {
+        id: 13,
+        name: "Pomelada Rosada con Romero",
+        category: "Bebidas",
+        price: 5200,
+        badge: "Artesanal",
+        image: "https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=800&q=80",
+        desc: "Pomelo rosado fresco exprimido con infusión ligera de romero fresco y agua mineral con gas."
+    }
+];
+
+const DEFAULT_HERO_COMBOS = [
+    {
+        id: 101,
+        badge: "20% OFF · DESAYUNO",
+        title: "Combo Brunch & Café de Autor",
+        includes: "Pancakes frutos rojos + 2 Flat White",
+        oldPrice: "$18.500",
+        price: "$14.800",
+        numericPrice: 14800,
+        image: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1920&q=85",
+        desc: "Exquisito combo de desayuno que incluye nuestros famosos pancakes con frutos rojos de estación y dos cafés Flat White de especialidad."
+    },
+    {
+        id: 102,
+        badge: "OFERTA MEDIODÍA",
+        title: "Combo Huerta & Limonada",
+        includes: "Ensalada Burrata + Limonada menta",
+        oldPrice: "$19.600",
+        price: "$15.900",
+        numericPrice: 15900,
+        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1920&q=85",
+        desc: "Fresca ensalada con burrata italiana, tomates orgánicos y nuestra limonada artesanal con menta y jengibre."
+    },
+    {
+        id: 103,
+        badge: "COMBO ESTRELLA · -25%",
+        title: "Combo Smash Burger & Papas",
+        includes: "Doble Smash Cheddar + Papas + Pinta",
+        oldPrice: "$29.800",
+        price: "$22.500",
+        numericPrice: 22500,
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1920&q=85",
+        desc: "Doble hamburguesa smash con abundante cheddar fundido, papas rústicas doradas y una pinta de cerveza tirada artesanal."
+    },
+    {
+        id: 104,
+        badge: "2X1 MERIENDA DULCE",
+        title: "Combo Red Velvet & Espresso",
+        includes: "2 Porciones Red Velvet + 2 Espressos",
+        oldPrice: "$21.000",
+        price: "$15.400",
+        numericPrice: 15400,
+        image: "https://images.unsplash.com/photo-1586788680434-30d324b2d46f?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1920&q=85",
+        desc: "Dos porciones de torta Red Velvet de capas húmedas y frosting de queso crema, acompañadas de dos intensos espressos."
+    },
+    {
+        id: 105,
+        badge: "COMBO PARA COMPARTIR",
+        title: "Combo Pizza Barro & 2 Copas",
+        includes: "Napolitana Masa Madre + 2 Copas Malbec",
+        oldPrice: "$28.900",
+        price: "$23.900",
+        numericPrice: 23900,
+        image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=1920&q=85",
+        desc: "Pizza napolitana horneada al horno de barro con masa madre de 48 horas y dos copas de vino Malbec reserva de la casa."
+    },
+    {
+        id: 106,
+        badge: "CENA PREMIUM · -15%",
+        title: "Combo Ojo de Bife & Maridaje",
+        includes: "Bife Madurado 450g + Copa Reserva",
+        oldPrice: "$45.000",
+        price: "$38.200",
+        numericPrice: 38200,
+        image: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1920&q=85",
+        desc: "Corte de bife madurado a las brasas de 450 gramos con guarnición y copa de vino de alta gama."
+    },
+    {
+        id: 107,
+        badge: "OFERTA DULCE FINAL",
+        title: "Combo Tiramisú & Licor",
+        includes: "Tiramisú Espresso + Shot Amaretto",
+        oldPrice: "$17.500",
+        price: "$13.900",
+        numericPrice: 13900,
+        image: "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=900&q=90",
+        featuredImg: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1920&q=85",
+        desc: "Clásico tiramisú italiano con mascarpone y café de especialidad, acompañado de un shot de licor Amaretto."
+    }
+];
+
+const DEFAULT_HOURS = [
+    {
+        days: "Martes a Domingo",
+        schedule: "08:30 a 12:00 hs"
+    },
+    {
+        days: "Martes a Domingo",
+        schedule: "12:30 a 15:30 hs"
+    },
+    {
+        days: "Martes a Sábado",
+        schedule: "20:00 a 00:30 hs"
+    },
+    {
+        days: "Domingo Noche / Lunes",
+        schedule: "Dom hasta 23:00 · Lun Cerrado"
+    }
+];
+
+let menuItems = [...DEFAULT_MENU_ITEMS];
+let heroShowcaseItems = [...DEFAULT_HERO_COMBOS];
+let businessHours = [...DEFAULT_HOURS];
+let isManuallyClosed = false;
+let liveOrders = [];
+let reservations = [];
+let clientTableCode = '2026';
+let currentOrdersFilter = 'all';
+let isLiveMonitorActive = true;
+
+let cloudBridge = null;
+
+function updateCloudSyncBadge(state, label) {
+    const badge = document.getElementById('cloud-sync-badge');
+    const dot = document.getElementById('cloud-sync-dot');
+    const text = document.getElementById('cloud-sync-text');
+    if (!badge || !dot || !text) return;
+
+    if (state === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+    } else if (state === 'offline') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/40 text-rose-300 text-[10px] font-bold uppercase tracking-wider';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+    } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+    }
+    text.textContent = label;
+}
+
+function saveStoreData() {
+    if (cloudBridge && typeof cloudBridge.saveConfig === 'function') {
+        cloudBridge.saveConfig();
+    }
+}
+
+function saveLiveOrders() {
+    updatePendingOrdersBadges();
+}
+
+function toggleLiveMonitor() {
+    isLiveMonitorActive = !isLiveMonitorActive;
+    updateLiveMonitorUI();
+    if (isLiveMonitorActive) {
+        renderLiveOrders();
+        showToast('Monitor en vivo activado');
+    } else {
+        showToast('Monitor en vivo desactivado (notificaciones pausadas)');
+    }
+}
+
+function updateLiveMonitorUI() {
+    const badge = document.getElementById('live-monitor-status-badge');
+    const dot = document.getElementById('live-monitor-status-dot');
+    const text = document.getElementById('live-monitor-status-text');
+    const track = document.getElementById('toggle-live-monitor-track');
+    const thumb = document.getElementById('toggle-live-monitor-thumb');
+    const label = document.getElementById('toggle-live-monitor-label');
+    const syncEl = document.getElementById('orders-last-sync');
+
+    if (isLiveMonitorActive) {
+        if (badge) badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (text) text.textContent = 'Monitor Activo';
+        if (track) track.className = 'w-7 h-4 rounded-full bg-emerald-500/30 border border-emerald-400/60 p-0.5 flex items-center transition-all';
+        if (thumb) thumb.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 translate-x-3 transition-transform';
+        if (label) label.textContent = 'Desactivar';
+    } else {
+        if (badge) badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold uppercase tracking-wider';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        if (text) text.textContent = 'Monitor Desactivado';
+        if (track) track.className = 'w-7 h-4 rounded-full bg-stone-800 border border-stone-600 p-0.5 flex items-center transition-all';
+        if (thumb) thumb.className = 'w-2.5 h-2.5 rounded-full bg-stone-400 translate-x-0 transition-transform';
+        if (label) label.textContent = 'Activar';
+        if (syncEl) syncEl.textContent = 'Monitoreo y alertas sonoras en pausa';
+    }
+}
+
+function saveAdminTableCode() {
+    const input = document.getElementById('admin-table-code-input');
+    if (!input) return;
+    const newCode = input.value.trim().toUpperCase();
+    if (!newCode) {
+        showToast('Ingresá un código válido');
+        return;
+    }
+    clientTableCode = newCode;
+    saveStoreData();
+    showToast(`Código de mesa actualizado a "${clientTableCode}"`);
+}
+
+function saveAdminPanelKey() {
+    const input = document.getElementById('admin-panel-key-input');
+    if (!input) return;
+    const nextKey = input.value.trim();
+    if (!nextKey) {
+        showToast('Ingresá una clave para el panel');
+        return;
+    }
+    adminPanelKey = nextKey;
+    input.value = adminPanelKey;
+    saveStoreData();
+    showToast('Clave del panel actualizada');
+}
+
+function toggleOrderModeFields() {
+    const mode = document.getElementById('order-customer-mode')?.value || 'En Salón / Mesa';
+    const tableGroup = document.getElementById('order-table-group');
+    const phoneGroup = document.getElementById('order-phone-group');
+    const addressWrap = document.getElementById('order-address-wrap');
+
+    if (mode === 'En Salón / Mesa') {
+        tableGroup?.classList.remove('hidden');
+        phoneGroup?.classList.add('hidden');
+        addressWrap?.classList.add('hidden');
+    } else {
+        tableGroup?.classList.add('hidden');
+        phoneGroup?.classList.remove('hidden');
+        if (mode === 'Delivery') {
+            addressWrap?.classList.remove('hidden');
+        } else {
+            addressWrap?.classList.add('hidden');
+        }
+    }
+}
+
+function playNewOrderChime() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        [587.33, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.46);
+        });
+    } catch (_) {}
+}
+
+function updatePendingOrdersBadges() {
+    const pendingCount = liveOrders.filter(o => o.status === 'pendiente').length;
+    const navBadge = document.getElementById('nav-pending-orders-badge');
+    const tabBadge = document.getElementById('admin-orders-tab-badge');
+
+    if (navBadge) {
+        navBadge.classList.toggle('hidden', pendingCount === 0);
+    }
+    if (tabBadge) {
+        tabBadge.textContent = pendingCount;
+    }
+}
+
+let currentCategory = 'Todos';
+let adminMenuCategoryFilter = 'Todos';
+let orderCart = [];
+const WHATSAPP_PHONE = '5493885907688';
+let adminPanelKey = '1010';
+let isAdminUnlocked = false;
+let cfActiveIndex = 2;
+let cfAutoTimer = null;
+let cfIsHovered = false;
+let cfIsDragging = false;
+let cfDragStartX = 0;
+let cfDragDeltaX = 0;
+let cfWheelLock = false;
+let pendingOrderDraft = null;
+let lastReservationMessage = '';
+
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toast-text');
+    if (!toast || !toastText) return;
+    toastText.textContent = message;
+    toast.classList.remove('hidden');
+    toast.classList.add('flex');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+    }, 3000);
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function filterMenu(category) {
+    currentCategory = category;
+    document.querySelectorAll('.menu-filter-btn').forEach(btn => {
+        const txt = btn.textContent.trim();
+        const isActive = txt === category ||
+            (category === 'Brasas & Principales' && txt.includes('Brasas')) ||
+            (category === 'Coctelería & Vinos' && txt.includes('Coctelería')) ||
+            (category === 'Desayunos & Meriendas' && txt.includes('Desayunos'));
+
+        btn.className = isActive
+            ? 'menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold transition-all bg-amber-500 text-stone-950 shadow-[0_0_20px_rgba(245,158,11,0.3)]'
+            : 'menu-filter-btn px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold transition-all bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/50';
+    });
+    renderMenu();
+}
+
+function renderMenu() {
+    const grid = document.getElementById('menu-grid');
+    if (!grid) return;
+    const filtered = currentCategory === 'Todos'
+        ? menuItems
+        : menuItems.filter(item => item.category === currentCategory);
+
+    grid.innerHTML = filtered.map((item, idx) => `
+        <article class="group rounded-3xl bg-charcoal border border-stone-800/90 overflow-hidden flex flex-col justify-between hover:border-amber-500/45 hover:-translate-y-1.5 transition-all duration-500 shadow-xl" style="animation: fadeInCard 0.45s ease forwards ${idx * 0.06}s">
+            <div>
+                <div class="relative h-56 overflow-hidden bg-stone-900">
+                    <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover ${item.soldOut ? 'grayscale opacity-50' : 'group-hover:scale-110'} transition-transform duration-700">
+                    <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-transparent to-black/20"></div>
+                    ${item.badge ? `<span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-obsidian/85 backdrop-blur-md border border-amber-400/30 text-[10px] uppercase tracking-widest text-amber-300 font-bold">${item.badge}</span>` : ''}
+                    ${item.soldOut ? '<span class="absolute inset-0 flex items-center justify-center"><span class="px-4 py-2 rounded-xl bg-black/85 border border-rose-400/50 text-rose-300 text-xs font-extrabold uppercase tracking-widest">Producto agotado</span></span>' : ''}
+                </div>
+                <div class="p-6 pb-4">
+                    <span class="text-[10px] uppercase tracking-[0.25em] text-stone-400 font-semibold">${item.category}</span>
+                    <h3 class="font-serif text-2xl font-bold text-white mt-1 mb-2 group-hover:text-amber-300 transition-colors">${item.name}</h3>
+                    <p class="text-xs sm:text-sm text-stone-400 leading-relaxed line-clamp-3">${item.desc}</p>
+                </div>
+            </div>
+            <div class="px-6 pb-6 pt-4 border-t border-stone-800/70 flex items-center justify-between gap-3">
+                <span class="font-serif text-2xl font-bold text-amber-400">$${item.price.toLocaleString()}</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openProductDetail(${item.id}, 'menu')" class="w-9 h-9 rounded-xl bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-amber-300 border border-stone-700 text-xs flex items-center justify-center transition-all" title="Ver detalle">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                    <button type="button" onclick="addToOrder(${item.id})" ${(isManuallyClosed || item.soldOut) ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl ${(isManuallyClosed || item.soldOut) ? 'bg-stone-800 text-stone-500 border border-stone-700 cursor-not-allowed opacity-60' : 'bg-stone-900 hover:bg-amber-500 text-amber-300 hover:text-stone-950 border border-amber-500/30 hover:border-amber-500'} text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 active:scale-95">
+                        <i class="fa-solid ${(isManuallyClosed || item.soldOut) ? (item.soldOut ? 'fa-ban' : 'fa-lock') : 'fa-plus'}"></i>
+                        <span>${item.soldOut ? 'Agotado' : (isManuallyClosed ? 'Cerrado' : 'Agregar')}</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+    `).join('');
+}
+
+function addItemObjectToOrder(product) {
+    if (isManuallyClosed) {
+        showToast('El local está cerrado y no estamos tomando pedidos');
+        return;
+    }
+    const menuProduct = menuItems.find(m => m.id === product.id);
+    if (menuProduct?.soldOut) {
+        showToast('Este producto está agotado por el momento');
+        return;
+    }
+    const existing = orderCart.find(i => i.id === product.id);
+    if (existing) {
+        existing.qty += 1;
+    } else {
+        orderCart.push({
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            image: product.image,
+            qty: 1
+        });
+    }
+    updateOrderUI();
+    showToast(`"${product.name}" agregado a tu comanda`);
+}
+
+function addToOrder(id) {
+    if (isManuallyClosed) {
+        showToast('El local está cerrado y no estamos tomando pedidos');
+        return;
+    }
+    const product = menuItems.find(m => m.id === id);
+    if (!product) return;
+    if (product.soldOut) {
+        showToast('Este producto está agotado por el momento');
+        return;
+    }
+    addItemObjectToOrder({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image
+    });
+}
+
+function addComboToOrder(idx) {
+    const combo = heroShowcaseItems[idx];
+    if (!combo) return;
+    if (combo.soldOut) {
+        showToast('Este combo está agotado por el momento');
+        return;
+    }
+    if (isManuallyClosed) {
+        showToast('El local está cerrado por el momento');
+        return;
+    }
+    addItemObjectToOrder({
+        id: combo.id,
+        name: combo.badge ? `${combo.title} (${combo.badge})` : combo.title,
+        price: combo.numericPrice,
+        image: combo.image
+    });
+}
+
+function addActiveComboToOrder() {
+    addComboToOrder(cfActiveIndex);
+}
+
+function changeOrderQty(index, delta) {
+    if (!orderCart[index]) return;
+    orderCart[index].qty += delta;
+    if (orderCart[index].qty <= 0) {
+        orderCart.splice(index, 1);
+    }
+    updateOrderUI();
+}
+
+function removeOrderItem(index) {
+    if (!orderCart[index]) return;
+    orderCart.splice(index, 1);
+    updateOrderUI();
+}
+
+function updateOrderUI() {
+    const badge = document.getElementById('order-badge');
+    const list = document.getElementById('order-items-list');
+    const totalEl = document.getElementById('order-total');
+    const suggestionsSection = document.getElementById('cart-suggestions-section');
+
+    const totalCount = orderCart.reduce((acc, item) => acc + item.qty, 0);
+    if (badge) badge.textContent = totalCount;
+
+    if (!list || !totalEl) return;
+
+    if (!orderCart.length) {
+        list.innerHTML = '<p class="text-stone-500 text-center py-6 text-sm">Aún no agregaste platos a tu comanda.</p>';
+        totalEl.textContent = '$0';
+        if (suggestionsSection) suggestionsSection.classList.add('hidden');
+        return;
+    }
+
+    if (suggestionsSection) suggestionsSection.classList.remove('hidden');
+
+    let total = 0;
+    list.innerHTML = orderCart.map((item, idx) => {
+        const sub = item.price * item.qty;
+        total += sub;
+        return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-obsidian border border-stone-800">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <img src="${item.image}" alt="${item.name}" class="w-11 h-11 rounded-xl object-cover flex-shrink-0 border border-stone-800">
+                    <div class="min-w-0 flex-1">
+                        <h4 class="font-bold text-xs text-white truncate">${item.name}</h4>
+                        <span class="text-[11px] text-amber-400 font-semibold">$${sub.toLocaleString()}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <div class="flex items-center gap-1.5 bg-stone-900 border border-stone-700 rounded-lg px-1.5 py-1">
+                        <button type="button" onclick="changeOrderQty(${idx}, -1)" class="w-5 h-5 text-xs font-bold text-stone-300 hover:text-amber-400">-</button>
+                        <span class="text-xs font-bold text-white min-w-[1rem] text-center">${item.qty}</span>
+                        <button type="button" onclick="changeOrderQty(${idx}, 1)" class="w-5 h-5 text-xs font-bold text-stone-300 hover:text-amber-400">+</button>
+                    </div>
+                    <button type="button" onclick="removeOrderItem(${idx})" title="Eliminar producto" class="w-8 h-8 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-600 hover:text-white transition-all flex items-center justify-center">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    totalEl.textContent = '$' + total.toLocaleString();
+    renderCartSuggestions();
+}
+
+function renderCartSuggestions() {
+    const suggestionsEl = document.getElementById('cart-suggestions');
+    if (!suggestionsEl) return;
+
+    const drinkItems = menuItems.filter(m => !m.soldOut && (m.category === 'Bebidas' || m.category === 'Coctelería & Vinos')).slice(0, 2);
+
+    let html = drinkItems.map(item => `
+        <div class="p-2.5 rounded-2xl bg-obsidian border border-stone-800 flex flex-col justify-between gap-2 hover:border-amber-500/40 transition-all">
+            <div class="flex items-center gap-2">
+                <img src="${item.image}" alt="${item.name}" class="w-9 h-9 rounded-xl object-cover">
+                <div class="min-w-0 flex-1">
+                    <h6 class="text-[11px] font-bold text-white truncate">${item.name}</h6>
+                    <span class="text-[10px] text-amber-400 font-semibold">$${item.price.toLocaleString()}</span>
+                </div>
+            </div>
+            <button type="button" onclick="addToOrder(${item.id})" class="w-full py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all">
+                <i class="fa-solid fa-plus text-[9px]"></i> Agregar
+            </button>
+        </div>
+    `).join('');
+
+    html += `
+        <div onclick="document.getElementById('order-drawer').classList.add('hidden'); document.getElementById('order-drawer').classList.remove('flex'); filterMenu('Bebidas'); location.hash='#carta';" class="p-2.5 rounded-2xl bg-stone-900/90 border border-dashed border-amber-500/40 hover:border-amber-400 flex flex-col items-center justify-center text-center cursor-pointer group transition-all">
+            <div class="w-8 h-8 rounded-full bg-amber-500/15 group-hover:bg-amber-500/30 text-amber-400 flex items-center justify-center mb-1 text-xs transition-all">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+            <span class="text-[10px] font-bold text-stone-200 group-hover:text-amber-300">Más bebidas</span>
+        </div>
+    `;
+
+    suggestionsEl.innerHTML = html;
+}
+
+function registerNewLiveOrder({ customerName, mode, tableNumber, phone, address, tableCodeUsed, note, items, total }) {
+    const nextNumber = liveOrders.length > 0
+        ? Math.max(...liveOrders.map(o => o.orderNumber || 0)) + 1
+        : 1;
+
+    const now = new Date();
+    const newOrder = {
+        id: 'ORD-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        orderNumber: nextNumber,
+        customerName: customerName || 'Cliente',
+        mode: mode || 'En Salón / Mesa',
+        tableNumber: tableNumber || '',
+        phone: phone || '',
+        address: address || '',
+        tableCodeUsed: tableCodeUsed || clientTableCode,
+        note: note || '',
+        items: items.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty })),
+        total,
+        status: 'pendiente',
+        time: now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        date: now.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }),
+        createdAt: Date.now()
+    };
+
+    liveOrders.unshift(newOrder);
+    if (cloudBridge && typeof cloudBridge.saveOrder === 'function') {
+        cloudBridge.saveOrder(newOrder);
+    }
+    saveLiveOrders();
+    if (isLiveMonitorActive) {
+        playNewOrderChime();
+    }
+    renderLiveOrders();
+    return newOrder;
+}
+
+function openConfirmOrderModal() {
+    if (isManuallyClosed) {
+        showToast('El local está cerrado y no estamos tomando pedidos');
+        return;
+    }
+    if (!orderCart.length) {
+        showToast('Agregá al menos un plato primero');
+        return;
+    }
+
+    const customerName = document.getElementById('order-customer-name')?.value.trim() || '';
+    const mode = document.getElementById('order-customer-mode')?.value || 'En Salón / Mesa';
+    const tableNumber = document.getElementById('order-table-number')?.value.trim() || '';
+    const phone = document.getElementById('order-customer-phone')?.value.trim() || '';
+    const address = document.getElementById('order-customer-address')?.value.trim() || '';
+    const note = document.getElementById('order-customer-note')?.value.trim() || '';
+
+    if (!customerName) {
+        showToast('Por favor ingresá tu nombre');
+        document.getElementById('order-customer-name')?.focus();
+        return;
+    }
+
+    if (mode === 'En Salón / Mesa') {
+        if (!tableNumber) {
+            showToast('Ingresá el número de tu mesa');
+            document.getElementById('order-table-number')?.focus();
+            return;
+        }
+    } else {
+        if (!phone) {
+            showToast('Ingresá tu número de teléfono / WhatsApp');
+            document.getElementById('order-customer-phone')?.focus();
+            return;
+        }
+        if (mode === 'Delivery' && !address) {
+            showToast('Ingresá la dirección de entrega');
+            document.getElementById('order-customer-address')?.focus();
+            return;
+        }
+    }
+
+    const total = orderCart.reduce((acc, item) => acc + item.price * item.qty, 0);
+
+    pendingOrderDraft = {
+        customerName,
+        mode,
+        tableNumber: mode === 'En Salón / Mesa' ? tableNumber : '',
+        phone: mode !== 'En Salón / Mesa' ? phone : '',
+        address: mode === 'Delivery' ? address : '',
+        note,
+        items: [...orderCart],
+        total
+    };
+
+    if (mode !== 'En Salón / Mesa') {
+        completePendingOrder('');
+        return;
+    }
+
+    const previewEl = document.getElementById('confirm-order-preview');
+    if (previewEl) {
+        previewEl.innerHTML = `
+            <div class="flex justify-between"><span class="text-stone-400">Cliente:</span><strong class="text-white">${escapeHtml(customerName)}</strong></div>
+            <div class="flex justify-between"><span class="text-stone-400">Modalidad:</span><strong class="text-amber-300">${escapeHtml(mode)}</strong></div>
+            <div class="flex justify-between"><span class="text-stone-400">Mesa:</span><strong class="text-amber-300">Mesa #${escapeHtml(tableNumber)}</strong></div>
+            <div class="flex justify-between pt-1.5 mt-1 border-t border-stone-800"><span class="text-stone-400">Total a Enviar:</span><strong class="font-serif text-base text-amber-400">$${total.toLocaleString()}</strong></div>
+        `;
+    }
+
+    document.getElementById('table-code-error')?.classList.add('hidden');
+    const codeInput = document.getElementById('client-table-code-input');
+    if (codeInput) codeInput.value = '';
+
+    const modal = document.getElementById('confirm-table-code-modal');
+    modal?.classList.remove('hidden');
+    modal?.classList.add('flex');
+    setTimeout(() => codeInput?.focus(), 80);
+}
+
+function closeConfirmOrderModal() {
+    const modal = document.getElementById('confirm-table-code-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function openSalonOrderSuccessModal(orderObj, formattedNumber) {
+    const modal = document.getElementById('salon-order-success-modal');
+    const summaryEl = document.getElementById('salon-order-success-summary');
+    if (!modal || !summaryEl) return;
+
+    summaryEl.innerHTML = `
+        Gracias <strong class="text-white">${escapeHtml(orderObj.customerName)}</strong>, tu pedido <strong class="text-amber-300">#${formattedNumber}</strong> para la <strong class="text-amber-300">Mesa #${escapeHtml(orderObj.tableNumber)}</strong> ya fue enviado directamente al propietario y cocina.<br><span class="text-xs text-stone-400 mt-2 block">En breve nuestro equipo lo acercará a tu mesa.</span>
+    `;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeSalonOrderSuccessModal() {
+    const modal = document.getElementById('salon-order-success-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function completePendingOrder(enteredCode = '') {
+    if (!pendingOrderDraft) return;
+    const orderSnapshot = { ...pendingOrderDraft };
+    const createdOrder = registerNewLiveOrder({
+        ...orderSnapshot,
+        tableCodeUsed: enteredCode
+    });
+
+    const formattedNumber = String(createdOrder.orderNumber).padStart(3, '0');
+    const isSalonOrder = orderSnapshot.mode === 'En Salón / Mesa';
+
+    if (!isSalonOrder) {
+        const lines = orderSnapshot.items.map(item => `• ${item.qty}x *${item.name}* ($${(item.price * item.qty).toLocaleString()})`);
+        const detailLines = [
+            `• *Pedido N°:* #${formattedNumber}`,
+            `• *Cliente:* ${orderSnapshot.customerName}`,
+            `• *Modalidad:* ${orderSnapshot.mode}`,
+            orderSnapshot.phone ? `• *Teléfono:* ${orderSnapshot.phone}` : '',
+            orderSnapshot.address ? `• *Dirección:* ${orderSnapshot.address}` : '',
+            orderSnapshot.note ? `• *Nota:* ${orderSnapshot.note}` : ''
+        ].filter(Boolean).join('\n');
+
+        const text = `¡Hola *AURELIA*! 🍷 Nuevo pedido confirmado:\n\n${detailLines}\n\n${lines.join('\n')}\n\n*Total estimado: $${orderSnapshot.total.toLocaleString()}*`;
+        window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    orderCart = [];
+    pendingOrderDraft = null;
+    const noteInput = document.getElementById('order-customer-note');
+    if (noteInput) noteInput.value = '';
+    updateOrderUI();
+
+    closeConfirmOrderModal();
+    const drawer = document.getElementById('order-drawer');
+    drawer?.classList.add('hidden');
+    drawer?.classList.remove('flex');
+
+    if (isSalonOrder) {
+        openSalonOrderSuccessModal(orderSnapshot, formattedNumber);
+        showToast(`¡Pedido #${formattedNumber} enviado directo a cocina!`);
+    } else {
+        showToast(`¡Pedido #${formattedNumber} confirmado y abierto en WhatsApp!`);
+    }
+}
+
+function openProductDetail(idOrIndex, type) {
+    const modal = document.getElementById('product-detail-modal');
+    const content = document.getElementById('detail-modal-content');
+    if (!modal || !content) return;
+
+    if (type === 'combo') {
+        const item = heroShowcaseItems[idOrIndex];
+        if (!item) return;
+        content.innerHTML = `
+            <div class="relative h-64 overflow-hidden bg-stone-900">
+                <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" onclick="openPreviewLightbox('${item.image}')" title="Ampliar imagen HD">
+                <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-transparent to-black/30"></div>
+                ${item.badge ? `<span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold uppercase tracking-wider shadow-lg">${item.badge}</span>` : ''}
+            </div>
+            <div class="p-6 sm:p-8 space-y-4">
+                <div>
+                    <span class="text-[11px] uppercase tracking-[0.25em] text-amber-400 font-bold block mb-1">Combo Exclusivo AURELIA</span>
+                    <h3 class="font-serif text-3xl font-bold text-white mb-2">${item.title}</h3>
+                    <p class="text-sm font-semibold text-stone-300 bg-stone-900/80 px-3.5 py-2 rounded-xl border border-stone-800"><i class="fa-solid fa-utensils text-amber-400 mr-2"></i> ${item.includes}</p>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-400 leading-relaxed">${item.desc || 'Disfrutá de este combo especial preparado con ingredientes frescos y de la más alta calidad en AURELIA.'}</p>
+                <div class="flex items-center justify-between pt-4 border-t border-stone-800">
+                    <div class="flex items-baseline gap-2">
+                        ${item.oldPrice ? `<span class="text-xs text-stone-400 line-through">${item.oldPrice}</span>` : ''}
+                        <span class="font-serif text-3xl font-bold text-amber-400">${item.price}</span>
+                    </div>
+                    <button type="button" onclick="addComboToOrder(${idOrIndex}); closeProductDetailModal();" ${(isManuallyClosed || item.soldOut) ? 'disabled' : ''} class="px-6 py-3 rounded-xl ${(isManuallyClosed || item.soldOut) ? 'bg-stone-700 text-stone-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-400 text-stone-950'} font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2">
+                        <i class="fa-solid ${(isManuallyClosed || item.soldOut) ? 'fa-ban' : 'fa-plus'}"></i> ${item.soldOut ? 'Combo agotado' : (isManuallyClosed ? 'Local cerrado' : 'Agregar a Comanda')}
+                    </button>
+                </div>
+            </div>
+        `;
+    } else {
+        const item = menuItems.find(m => m.id === idOrIndex);
+        if (!item) return;
+        content.innerHTML = `
+            <div class="relative h-64 overflow-hidden bg-stone-900">
+                <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" onclick="openPreviewLightbox('${item.image}')" title="Ampliar imagen HD">
+                <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-transparent to-black/30"></div>
+                ${item.badge ? `<span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-extrabold uppercase tracking-wider shadow-lg">${item.badge}</span>` : ''}
+            </div>
+            <div class="p-6 sm:p-8 space-y-4">
+                <div>
+                    <span class="text-[11px] uppercase tracking-[0.25em] text-amber-400 font-bold block mb-1">${item.category}</span>
+                    <h3 class="font-serif text-3xl font-bold text-white mb-2">${item.name}</h3>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-400 leading-relaxed">${item.desc}</p>
+                <div class="flex items-center justify-between pt-4 border-t border-stone-800">
+                    <span class="font-serif text-3xl font-bold text-amber-400">$${item.price.toLocaleString()}</span>
+                    <button type="button" onclick="addToOrder(${item.id}); closeProductDetailModal();" ${(isManuallyClosed || item.soldOut) ? 'disabled' : ''} class="px-6 py-3 rounded-xl ${(isManuallyClosed || item.soldOut) ? 'bg-stone-700 text-stone-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-400 text-stone-950'} font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2">
+                        <i class="fa-solid ${(isManuallyClosed || item.soldOut) ? (item.soldOut ? 'fa-ban' : 'fa-lock') : 'fa-plus'}"></i> ${item.soldOut ? 'Producto agotado' : (isManuallyClosed ? 'Local cerrado' : 'Agregar a Comanda')}
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function openProductDetailByTitle(title) {
+    const idx = heroShowcaseItems.findIndex(c => c.title.toLowerCase() === title.toLowerCase());
+    openProductDetail(idx >= 0 ? idx : cfActiveIndex, 'combo');
+}
+
+function closeProductDetailModal() {
+    const modal = document.getElementById('product-detail-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function initCoverflow() {
+    const track = document.getElementById('coverflow-track');
+    const indicators = document.getElementById('cf-indicators');
+    if (!track || !indicators) return;
+
+    if (!heroShowcaseItems.length) {
+        track.innerHTML = '<p class="text-center text-stone-400 text-sm pt-20">No hay combos cargados actualmente.</p>';
+        indicators.innerHTML = '';
+        return;
+    }
+
+    if (cfActiveIndex >= heroShowcaseItems.length) {
+        cfActiveIndex = 0;
+    }
+
+    track.innerHTML = heroShowcaseItems.map((item, idx) => `
+        <div data-cf-index="${idx}"
+             class="coverflow-card w-44 h-48 sm:w-52 sm:h-56 md:w-56 md:h-60 rounded-2xl overflow-hidden border-2 border-amber-300/40 bg-stone-950 cursor-pointer group shadow-2xl">
+            <img src="${item.image}" alt="${item.title}" draggable="false"
+                 class="w-full h-full object-cover ${item.soldOut ? 'grayscale opacity-50' : ''} transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none">
+            ${item.soldOut ? '<span class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"><span class="px-4 py-2 rounded-xl bg-black/90 border border-rose-400/50 text-rose-300 text-xs font-extrabold uppercase tracking-widest">Combo agotado</span></span>' : ''}
+            <div class="card-sheen absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none"></div>
+            ${item.badge ? `
+            <div class="cf-badge absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between transition-opacity duration-500 pointer-events-none">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-extrabold uppercase tracking-wider shadow-md">
+                    ${item.badge}
+                </span>
+            </div>` : ''}
+            <div class="cf-label absolute bottom-2 left-2 right-2 p-2.5 rounded-xl bg-black/85 border border-white/10 transition-opacity duration-500">
+                <span class="block font-serif text-sm sm:text-base font-bold text-white leading-tight truncate">${item.title}</span>
+                <span class="block text-[11px] text-stone-200 truncate mt-0.5">${item.includes}</span>
+                <div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-white/15">
+                    <div class="flex items-baseline gap-1.5">
+                        ${item.oldPrice ? `<span class="text-[10px] text-stone-400 line-through">${item.oldPrice}</span>` : ''}
+                        <span class="text-xs sm:text-sm text-amber-300 font-extrabold">${item.price}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="event.stopPropagation(); openProductDetail(${idx}, 'combo')"
+                                class="w-6 h-6 rounded-full bg-stone-800 hover:bg-stone-700 text-amber-300 flex items-center justify-center text-[10px] font-bold shadow transition-transform hover:scale-110 active:scale-90"
+                                title="Ver detalle del combo">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); addComboToOrder(${idx})"
+                                class="w-6 h-6 rounded-full ${item.soldOut || isManuallyClosed ? 'bg-stone-700 text-stone-500 cursor-not-allowed' : 'bg-amber-400 hover:bg-amber-300 text-stone-950'} flex items-center justify-center text-[11px] font-bold shadow transition-transform hover:scale-110 active:scale-90"
+                                title="${item.soldOut ? 'Combo agotado' : (isManuallyClosed ? 'Local cerrado' : 'Agregar combo a mi comanda')}" ${item.soldOut || isManuallyClosed ? 'disabled' : ''}>
+                            <i class="fa-solid ${item.soldOut || isManuallyClosed ? 'fa-ban' : 'fa-plus'}"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    indicators.innerHTML = heroShowcaseItems.map((_, idx) => `
+        <button type="button" onclick="setCoverflowIndex(${idx})" aria-label="Ir al combo ${idx + 1}"
+                class="cf-bar h-1 rounded-full transition-all duration-500 ${idx === cfActiveIndex ? 'w-10 bg-amber-300 shadow-[0_0_12px_rgba(253,224,71,0.9)]' : 'w-6 bg-stone-600/70 hover:bg-stone-400'}">
+        </button>
+    `).join('');
+
+    track.querySelectorAll('.coverflow-card').forEach(card => {
+        card.addEventListener('click', () => {
+            if (Math.abs(cfDragDeltaX) > 8) return;
+            setCoverflowIndex(Number(card.dataset.cfIndex));
+        });
+    });
+
+    updateCoverflow(0);
+    startCoverflowAuto();
+}
+
+function setCoverflowIndex(newIndex) {
+    const total = heroShowcaseItems.length;
+    if (!total) return;
+    cfActiveIndex = ((newIndex % total) + total) % total;
+    cfDragDeltaX = 0;
+    requestAnimationFrame(() => updateCoverflow(0));
+    restartCoverflowAuto();
+}
+
+function updateCoverflow(dragOffset = 0) {
+    const cards = document.querySelectorAll('.coverflow-card');
+    const bars = document.querySelectorAll('.cf-bar');
+    const total = heroShowcaseItems.length;
+    if (!total) return;
+    const isMobile = window.innerWidth < 640;
+    const spacingX = isMobile ? 140 : (window.innerWidth < 1024 ? 195 : 235);
+    const dragFraction = dragOffset / spacingX;
+
+    cards.forEach((card, idx) => {
+        let diff = idx - cfActiveIndex + dragFraction;
+        if (diff > total / 2) diff -= total;
+        if (diff < -total / 2) diff += total;
+
+        const absDiff = Math.abs(diff);
+        const isCenter = Math.round(diff) === 0 && Math.abs(dragFraction) < 0.25;
+
+        const translateX = Math.round(diff * spacingX);
+        const translateY = Math.round(Math.pow(absDiff, 1.35) * 4);
+        const translateZ = isCenter ? 0 : Math.round(-absDiff * 85);
+        const rotateY = isCenter ? 0 : Math.max(-30, Math.min(30, -diff * 20));
+        const scale = isCenter ? 1 : Math.max(0.72, 0.94 - absDiff * 0.1);
+        const opacity = absDiff > 3.2 ? 0 : (isCenter ? 1 : Math.max(0.35, 0.9 - absDiff * 0.2));
+
+        card.classList.toggle('no-transition', cfIsDragging);
+        card.style.transform = `translate3d(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px), ${translateZ}px) rotateY(${rotateY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        card.style.zIndex = String(40 - Math.round(absDiff * 5));
+        card.style.opacity = opacity.toFixed(3);
+        card.classList.toggle('is-active', isCenter);
+
+        const label = card.querySelector('.cf-label');
+        const badge = card.querySelector('.cf-badge');
+        if (label) label.style.opacity = absDiff <= 1.35 ? '1' : '0';
+        if (badge) badge.style.opacity = absDiff <= 1.35 ? '1' : '0';
+    });
+
+    bars.forEach((bar, idx) => {
+        bar.className = idx === cfActiveIndex
+            ? 'cf-bar h-1 w-10 rounded-full bg-amber-300 shadow-[0_0_12px_rgba(253,224,71,0.9)] transition-all duration-500'
+            : 'cf-bar h-1 w-6 rounded-full bg-stone-600/70 hover:bg-stone-400 transition-all duration-500';
+    });
+
+    const activeItem = heroShowcaseItems[cfActiveIndex];
+    const captionEl = document.getElementById('hero-featured-caption');
+    const featuredImg = document.getElementById('hero-featured-img');
+    if (captionEl && activeItem) {
+        captionEl.textContent = `${activeItem.title} · ${activeItem.price}`;
+        const detailBtn = captionEl.nextElementSibling?.querySelector('button');
+        if (detailBtn) {
+            detailBtn.setAttribute('onclick', `openProductDetail(${cfActiveIndex}, 'combo')`);
+        }
+    }
+    const nextBg = activeItem?.featuredImg || activeItem?.image;
+    if (featuredImg && nextBg && featuredImg.dataset.currentSrc !== nextBg) {
+        featuredImg.dataset.currentSrc = nextBg;
+        featuredImg.style.opacity = '0.32';
+        setTimeout(() => {
+            featuredImg.src = nextBg;
+            featuredImg.style.opacity = '0.60';
+        }, 180);
+    }
+}
+
+function startCoverflowAuto() {
+    clearInterval(cfAutoTimer);
+    cfAutoTimer = setInterval(() => {
+        if (!cfIsHovered && !cfIsDragging) {
+            setCoverflowIndex(cfActiveIndex + 1);
+        }
+    }, 4500);
+}
+
+function restartCoverflowAuto() {
+    clearInterval(cfAutoTimer);
+    startCoverflowAuto();
+}
+
+function renderHoursSection() {
+    const grid = document.getElementById('hours-grid');
+    if (!grid) return;
+
+    grid.innerHTML = businessHours.map(h => `
+        <div class="p-6 rounded-3xl bg-charcoal border border-stone-800 hover:border-amber-500/45 transition-all flex flex-col justify-between shadow-lg">
+            <div>
+                <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center mb-4 text-lg">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+                <span class="text-[10px] uppercase tracking-[0.22em] text-amber-400 font-bold block mb-1">${h.days}</span>
+                <h3 class="font-serif text-2xl font-bold text-white mb-2">Atención en Salón</h3>
+                <p class="text-sm font-bold text-amber-200 mb-2">${h.schedule}</p>
+            </div>
+            <p class="text-xs text-stone-400 pt-3 border-t border-stone-800/80">Aurelia Fuego &amp; Origen</p>
+        </div>
+    `).join('');
+
+    updateLiveOpenStatus();
+    const toggle = document.getElementById('admin-store-closed-toggle');
+    const label = document.getElementById('admin-store-status-label');
+    if (toggle) toggle.checked = isManuallyClosed;
+    if (label) {
+        label.textContent = isManuallyClosed ? 'Local cerrado · Pedidos deshabilitados' : 'Local habilitado para recibir pedidos';
+        label.className = `text-xs font-bold mt-2 ${isManuallyClosed ? 'text-rose-300' : 'text-emerald-300'}`;
+    }
+    const notice = document.getElementById('menu-closed-notice');
+    if (notice) notice.classList.toggle('hidden', !isManuallyClosed);
+    const orderButton = document.getElementById('open-order-btn');
+    if (orderButton) {
+        orderButton.disabled = isManuallyClosed;
+        orderButton.title = isManuallyClosed ? 'El local está cerrado' : 'Ver mi comida';
+        orderButton.classList.toggle('opacity-40', isManuallyClosed);
+        orderButton.classList.toggle('cursor-not-allowed', isManuallyClosed);
+    }
+}
+
+function toggleManualClosure(closed) {
+    isManuallyClosed = Boolean(closed);
+    saveStoreData();
+    renderMenu();
+    renderHoursSection();
+    initCoverflow();
+    if (isManuallyClosed) {
+        orderCart = [];
+        updateOrderUI();
+        document.getElementById('order-drawer')?.classList.add('hidden');
+        document.getElementById('order-drawer')?.classList.remove('flex');
+        closeConfirmOrderModal();
+        showToast('Local cerrado. Los pedidos quedaron deshabilitados.');
+    } else {
+        showToast('Local habilitado. Ya se pueden recibir pedidos.');
+    }
+}
+
+function updateLiveOpenStatus() {
+    const statusEl = document.getElementById('live-open-status');
+    if (!statusEl) return;
+    if (isManuallyClosed) {
+        statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span class="text-rose-300">Cerrado temporalmente · No tomamos pedidos</span>`;
+        return;
+    }
+    const now = new Date();
+    const day = now.getDay();
+    const mins = now.getHours() * 60 + now.getMinutes();
+
+    let isOpen = false;
+    if (day !== 1) {
+        const inMorning = mins >= (8 * 60 + 30) && mins <= (15 * 60 + 30);
+        const inDinner = day === 0
+            ? (mins >= 20 * 60 && mins <= 23 * 60)
+            : (mins >= 20 * 60 || mins <= 30);
+        isOpen = inMorning || inDinner;
+    }
+
+    statusEl.innerHTML = isOpen
+        ? `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><span class="text-emerald-300">Abierto ahora · Te esperamos en salón</span>`
+        : `<span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-amber-200">Cerrado en este momento · Podés reservar tu mesa</span>`;
+}
+
+function closeReservationModal() {
+    const modal = document.getElementById('reservation-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function reservationMessage(r) {
+    return `¡Hola *AURELIA*! ✨ Nueva solicitud de reserva:\n\n• *Nombre:* ${r.name}\n• *Teléfono:* ${r.phone}\n• *Fecha:* ${r.date}\n• *Horario:* ${r.time}\n• *Comensales:* ${r.guests}\n• *Notas:* ${r.notes}`;
+}
+
+function closeAdminLogin() {
+    const modal = document.getElementById('admin-login-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function openAdminPanel() {
+    const codeField = document.getElementById('admin-table-code-input');
+    if (codeField) codeField.value = clientTableCode || '2026';
+    const panelKeyField = document.getElementById('admin-panel-key-input');
+    if (panelKeyField) panelKeyField.value = adminPanelKey || '1010';
+    renderLiveOrders();
+    renderAdminLists();
+    renderAdminReservations();
+    const modal = document.getElementById('admin-panel-modal');
+    modal?.classList.remove('hidden');
+    modal?.classList.add('flex');
+}
+
+function closeAdminPanel() {
+    const modal = document.getElementById('admin-panel-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+function switchAdminTab(tab) {
+    ['orders', 'reservations', 'combos', 'menu', 'hours'].forEach(t => {
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+        if (btn) {
+            const activeBase = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-bold uppercase tracking-wider bg-charcoal text-amber-400 border-t border-x border-stone-800';
+            const inactiveBase = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-white';
+            btn.className = `${t === tab ? activeBase : inactiveBase}${t === 'orders' ? ' flex items-center gap-2' : ''}`;
+        }
+    });
+    if (tab === 'orders') renderLiveOrders();
+    if (tab === 'reservations') renderAdminReservations();
+}
+
+function setOrdersFilter(filter) {
+    currentOrdersFilter = filter;
+    document.querySelectorAll('.order-filter-btn').forEach(btn => {
+        const label = btn.textContent.trim().toLowerCase();
+        const active = (filter === 'all' && label === 'todos') ||
+            (filter === 'pendiente' && label === 'pendientes') ||
+            (filter === 'preparando' && label === 'en cocina') ||
+            (filter === 'entregado' && label === 'entregados');
+
+        btn.className = active
+            ? 'order-filter-btn px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500 text-stone-950 transition-all'
+            : 'order-filter-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-stone-900 text-stone-300 border border-stone-800 hover:border-amber-500/40 transition-all';
+    });
+    renderLiveOrders();
+}
+
+function renderLiveOrders() {
+    const listEl = document.getElementById('admin-live-orders-list');
+    const pendingStat = document.getElementById('stat-orders-pending');
+    const prepStat = document.getElementById('stat-orders-preparing');
+    const delivStat = document.getElementById('stat-orders-delivered');
+    const revStat = document.getElementById('stat-orders-revenue');
+    const syncEl = document.getElementById('orders-last-sync');
+
+    if (!listEl) return;
+
+    const pendingCount = liveOrders.filter(o => o.status === 'pendiente').length;
+    const prepCount = liveOrders.filter(o => o.status === 'preparando').length;
+    const delivCount = liveOrders.filter(o => o.status === 'entregado').length;
+    const totalRevenue = liveOrders.reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+
+    if (pendingStat) pendingStat.textContent = pendingCount;
+    if (prepStat) prepStat.textContent = prepCount;
+    if (delivStat) delivStat.textContent = delivCount;
+    if (revStat) revStat.textContent = '$' + totalRevenue.toLocaleString();
+    if (syncEl && isLiveMonitorActive) {
+        syncEl.textContent = `Actualizado: ${new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    }
+
+    updatePendingOrdersBadges();
+
+    const filteredOrders = currentOrdersFilter === 'all'
+        ? liveOrders
+        : liveOrders.filter(o => o.status === currentOrdersFilter);
+
+    if (!filteredOrders.length) {
+        listEl.innerHTML = `
+            <div class="col-span-full py-12 px-6 rounded-3xl bg-obsidian/70 border border-dashed border-stone-800 text-center space-y-2">
+                <i class="fa-solid fa-bell-concierge text-3xl text-stone-600 mb-1"></i>
+                <p class="text-sm font-semibold text-stone-300">No hay pedidos en esta vista</p>
+                <p class="text-xs text-stone-500">Cuando un cliente confirme su comanda aparecerá aquí automáticamente.</p>
+            </div>
+        `;
+        return;
+    }
+
+    listEl.innerHTML = filteredOrders.map(order => {
+        const numStr = '#' + String(order.orderNumber || 1).padStart(3, '0');
+        const isPending = order.status === 'pendiente';
+        const isPrep = order.status === 'preparando';
+        const isDelivered = order.status === 'entregado';
+
+        let statusBadge = '';
+        let actionButtons = '';
+
+        if (isPending) {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> Nuevo / Pendiente</span>`;
+            actionButtons = `
+                <button type="button" onclick="updateOrderStatus('${order.id}', 'preparando')" class="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-fire-burner"></i> Preparar
+                </button>
+                <button type="button" onclick="updateOrderStatus('${order.id}', 'entregado')" class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-stone-950 border border-emerald-500/40 font-bold text-xs transition-all" title="Marcar como Entregado">
+                    <i class="fa-solid fa-check"></i>
+                </button>
+            `;
+        } else if (isPrep) {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-fire text-sky-400"></i> En Cocina</span>`;
+            actionButtons = `
+                <button type="button" onclick="updateOrderStatus('${order.id}', 'entregado')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i> Marcar Listo / Entregado
+                </button>
+            `;
+        } else {
+            statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-check-double"></i> Entregado</span>`;
+            actionButtons = `
+                <button type="button" onclick="updateOrderStatus('${order.id}', 'pendiente')" class="flex-1 py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-xs transition-all">
+                    Reabrir Pedido
+                </button>
+            `;
+        }
+
+        const itemsHtml = (order.items || []).map(it => `
+            <div class="flex items-center justify-between text-xs py-1 border-b border-stone-800/70 last:border-b-0">
+                <span class="text-stone-200"><strong class="text-amber-300 font-bold">${it.qty}x</strong> ${escapeHtml(it.name)}</span>
+                <span class="text-stone-400 font-medium">$${(it.price * it.qty).toLocaleString()}</span>
+            </div>
+        `).join('');
+
+        const locationTags = [`<span class="text-[11px] text-stone-300 bg-stone-900 px-2.5 py-0.5 rounded-md border border-stone-800">${escapeHtml(order.mode)}</span>`];
+        if (order.tableNumber) {
+            locationTags.push(`<span class="text-[11px] text-amber-300 font-bold bg-amber-500/15 px-2.5 py-0.5 rounded-md border border-amber-500/35"><i class="fa-solid fa-chair mr-1"></i>Mesa #${escapeHtml(order.tableNumber)}</span>`);
+        }
+        if (order.phone) {
+            locationTags.push(`<span class="text-[11px] text-emerald-300 font-bold bg-emerald-500/15 px-2.5 py-0.5 rounded-md border border-emerald-500/35"><i class="fa-solid fa-phone mr-1"></i>${escapeHtml(order.phone)}</span>`);
+        }
+
+        return `
+            <div class="p-4 sm:p-5 rounded-2xl bg-obsidian border ${isPending ? 'border-amber-500/60 order-card-new' : (isDelivered ? 'border-stone-800/80 opacity-85' : 'border-sky-500/40')} flex flex-col justify-between gap-4 shadow-lg">
+                <div>
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b border-stone-800">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-serif text-2xl font-bold text-amber-400 leading-none">${numStr}</span>
+                                <span class="text-[11px] text-stone-400 font-medium"><i class="fa-regular fa-clock mr-1"></i>${order.time} (${order.date || 'Hoy'})</span>
+                            </div>
+                            <h5 class="text-sm font-bold text-white mt-1.5">${escapeHtml(order.customerName)}</h5>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1">${locationTags.join('')}</div>
+                            ${order.address ? `<span class="block mt-1 text-[11px] text-stone-300"><i class="fa-solid fa-location-dot text-amber-400 mr-1"></i>${escapeHtml(order.address)}</span>` : ''}
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5">
+                            ${statusBadge}
+                            <button type="button" onclick="deleteLiveOrder('${order.id}')" class="text-stone-500 hover:text-rose-400 text-xs p-1 transition-colors" title="Eliminar pedido">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 space-y-1">${itemsHtml}</div>
+                    ${order.note ? `<div class="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200"><i class="fa-solid fa-note-sticky mr-1.5 text-amber-400"></i><strong>Nota:</strong> ${escapeHtml(order.note)}</div>` : ''}
+                </div>
+                <div class="pt-3 border-t border-stone-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">Total Pedido</span>
+                        <span class="font-serif text-xl font-bold text-amber-300">$${Number(order.total || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="flex items-center gap-2">${actionButtons}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateOrderStatus(orderId, newStatus) {
+    const order = liveOrders.find(o => o.id === orderId);
+    if (!order) return;
+    order.status = newStatus;
+    if (cloudBridge && typeof cloudBridge.saveOrder === 'function') {
+        cloudBridge.saveOrder(order);
+    }
+    saveLiveOrders();
+    renderLiveOrders();
+    showToast(`Pedido #${String(order.orderNumber).padStart(3, '0')} actualizado`);
+}
+
+function deleteLiveOrder(orderId) {
+    liveOrders = liveOrders.filter(o => o.id !== orderId);
+    if (cloudBridge && typeof cloudBridge.deleteOrder === 'function') {
+        cloudBridge.deleteOrder(orderId);
+    }
+    saveLiveOrders();
+    renderLiveOrders();
+    showToast('Pedido eliminado');
+}
+
+function clearCompletedOrders() {
+    const deliveredIds = liveOrders.filter(o => o.status === 'entregado').map(o => o.id);
+    if (cloudBridge && typeof cloudBridge.deleteOrder === 'function') {
+        deliveredIds.forEach(id => cloudBridge.deleteOrder(id));
+    }
+    liveOrders = liveOrders.filter(o => o.status !== 'entregado');
+    saveLiveOrders();
+    renderLiveOrders();
+    showToast('Pedidos entregados limpiados');
+}
+
+function simulateIncomingOrder() {
+    const sampleCustomers = [
+        { name: 'Martín Gómez', mode: 'En Salón / Mesa', tableNumber: '4', phone: '', address: '', note: 'Ojo de bife a punto jugoso' },
+        { name: 'Camila Rodríguez', mode: 'Retiro en Local', tableNumber: '', phone: '+54 9 388 412-9981', address: '', note: 'Sin cebolla en la provoleta' },
+        { name: 'Familia Pérez', mode: 'En Salón / Mesa', tableNumber: '7', phone: '', address: '', note: 'Traer cubiertos extra' }
+    ];
+    const customer = sampleCustomers[Math.floor(Math.random() * sampleCustomers.length)];
+    const dishA = menuItems[0] || DEFAULT_MENU_ITEMS[0];
+    const dishB = menuItems[1] || DEFAULT_MENU_ITEMS[1];
+    const sampleItems = [
+        { id: dishA.id, name: dishA.name, price: dishA.price, qty: 1 },
+        { id: dishB.id, name: dishB.name, price: dishB.price, qty: 2 }
+    ];
+    const total = sampleItems.reduce((acc, it) => acc + it.price * it.qty, 0);
+
+    registerNewLiveOrder({
+        customerName: customer.name,
+        mode: customer.mode,
+        tableNumber: customer.tableNumber,
+        phone: customer.phone,
+        address: customer.address,
+        tableCodeUsed: clientTableCode,
+        note: customer.note,
+        items: sampleItems,
+        total
+    });
+    showToast('Pedido simulado recibido');
+}
+
+function renderAdminReservations() {
+    const list = document.getElementById('admin-reservations-list');
+    const badge = document.getElementById('admin-reservations-badge');
+    if (badge) badge.textContent = String(reservations.length);
+    if (!list) return;
+    if (!reservations.length) {
+        list.innerHTML = '<p class="text-sm text-stone-500 text-center py-8">Todavía no hay reservas registradas.</p>';
+        return;
+    }
+    list.innerHTML = reservations.map((r, idx) => `
+        <article class="p-4 rounded-2xl bg-obsidian border border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <h5 class="font-bold text-white">${escapeHtml(r.name)}</h5>
+                    <span class="text-[10px] px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">${escapeHtml(r.guests)}</span>
+                </div>
+                <p class="text-xs text-stone-300">${escapeHtml(r.date)} · ${escapeHtml(r.time)}</p>
+                <p class="text-xs text-stone-400 mt-1">Teléfono: ${escapeHtml(r.phone)}</p>
+                <p class="text-xs text-stone-400 mt-1">Preferencias: ${escapeHtml(r.notes)}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="sendReservationWhatsApp(${idx})" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp</button>
+                <button type="button" onclick="deleteAdminReservation(${idx})" class="p-2 rounded-xl bg-stone-900 text-rose-400 hover:bg-rose-500/15" title="Eliminar reserva"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </article>
+    `).join('');
+}
+
+function deleteAdminReservation(index) {
+    const removed = reservations[index];
+    reservations.splice(index, 1);
+    if (removed && cloudBridge && typeof cloudBridge.deleteReservation === 'function') {
+        cloudBridge.deleteReservation(removed.id);
+    }
+    renderAdminReservations();
+    showToast('Reserva eliminada');
+}
+
+function clearAdminReservations() {
+    const allIds = reservations.map(r => r.id);
+    reservations = [];
+    if (cloudBridge && typeof cloudBridge.deleteReservation === 'function') {
+        allIds.forEach(id => cloudBridge.deleteReservation(id));
+    }
+    renderAdminReservations();
+    showToast('Reservas eliminadas');
+}
+
+function sendReservationWhatsApp(index) {
+    const r = reservations[index];
+    if (!r) return;
+    window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(reservationMessage(r))}`, '_blank', 'noopener,noreferrer');
+}
+
+function renderAdminLists() {
+    const combosList = document.getElementById('admin-combos-list');
+    if (combosList) {
+        combosList.innerHTML = heroShowcaseItems.map((c, idx) => `
+            <div class="p-3.5 rounded-2xl bg-obsidian border border-stone-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="${c.image}" alt="${c.title}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 cursor-pointer" onclick="openPreviewLightbox('${c.image}')" title="Ver imagen en HD">
+                    <div class="min-w-0">
+                        ${c.badge ? `<span class="text-[10px] text-amber-400 font-bold uppercase block">${c.badge}</span>` : ''}
+                        <h5 class="text-sm font-bold text-white truncate">${c.title}</h5>
+                        ${c.soldOut ? '<span class="inline-flex mt-1 px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-[9px] font-extrabold uppercase tracking-wider">Agotado</span>' : ''}
+                        <span class="text-xs text-stone-400">${c.price} ${c.oldPrice ? `<span class="line-through text-[10px]">${c.oldPrice}</span>` : ''}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" onclick="editAdminCombo(${idx})" class="p-2 rounded-lg bg-stone-900 hover:bg-amber-500/20 text-amber-300 text-xs" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" onclick="toggleAdminComboSoldOut(${idx})" class="p-2 rounded-lg ${c.soldOut ? 'bg-rose-500/15 text-rose-300 border border-rose-400/30' : 'bg-stone-900 text-stone-300 hover:bg-rose-500/15 hover:text-rose-300'} text-xs"><i class="fa-solid ${c.soldOut ? 'fa-circle-check' : 'fa-ban'}"></i></button>
+                    <button type="button" onclick="deleteAdminCombo(${idx})" class="p-2 rounded-lg bg-stone-900 hover:bg-rose-500/20 text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    const menuList = document.getElementById('admin-menu-list');
+    if (menuList) {
+        document.querySelectorAll('.admin-menu-category-btn').forEach(btn => {
+            const active = btn.dataset.adminCategory === adminMenuCategoryFilter;
+            btn.className = `admin-menu-category-btn px-3.5 py-2 rounded-full text-[10px] font-${active ? 'bold' : 'semibold'} uppercase tracking-wider border transition-all ${active ? 'bg-amber-500 text-stone-950 border-amber-400' : 'bg-stone-900 text-stone-300 border-stone-700 hover:border-amber-400'}`;
+        });
+
+        const filteredMenuItems = menuItems.filter(m => adminMenuCategoryFilter === 'Todos' || m.category === adminMenuCategoryFilter);
+
+        menuList.innerHTML = filteredMenuItems.length ? filteredMenuItems.map(m => `
+            <div class="p-3.5 rounded-2xl bg-obsidian border border-stone-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="${m.image}" alt="${m.name}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 cursor-pointer" onclick="openPreviewLightbox('${m.image}')" title="Ver imagen en HD">
+                    <div class="min-w-0">
+                        <span class="text-[10px] text-amber-400 font-bold uppercase block">${m.category}</span>
+                        <h5 class="text-sm font-bold text-white truncate">${m.name}</h5>
+                        <span class="text-xs text-stone-300 font-semibold">$${m.price.toLocaleString()}</span>
+                        ${m.soldOut ? '<span class="inline-flex mt-1 px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-[9px] font-extrabold uppercase tracking-wider">Agotado</span>' : ''}
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" onclick="editAdminMenu(${m.id})" class="p-2 rounded-lg bg-stone-900 hover:bg-amber-500/20 text-amber-300 text-xs"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" onclick="toggleAdminMenuSoldOut(${m.id})" class="p-2 rounded-lg ${m.soldOut ? 'bg-rose-500/15 text-rose-300 border border-rose-400/30' : 'bg-stone-900 text-stone-300 hover:bg-rose-500/15 hover:text-rose-300'} text-xs"><i class="fa-solid ${m.soldOut ? 'fa-circle-check' : 'fa-ban'}"></i></button>
+                    <button type="button" onclick="deleteAdminMenu(${m.id})" class="p-2 rounded-lg bg-stone-900 hover:bg-rose-500/20 text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('') : '<div class="p-6 rounded-2xl border border-dashed border-stone-700 text-center text-sm text-stone-400">Todavía no hay platos en esta sección.</div>';
+    }
+
+    const hoursList = document.getElementById('admin-hours-list');
+    if (hoursList) {
+        hoursList.innerHTML = businessHours.map((h, idx) => `
+            <div class="p-4 rounded-2xl bg-obsidian border border-stone-800 flex items-center justify-between gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                    <input type="text" value="${h.days}" onchange="updateAdminHour(${idx}, 'days', this.value)" class="px-3.5 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-white" placeholder="Días">
+                    <input type="text" value="${h.schedule}" onchange="updateAdminHour(${idx}, 'schedule', this.value)" class="px-3.5 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs text-amber-200 font-semibold" placeholder="Horario">
+                </div>
+                <button type="button" onclick="deleteAdminHour(${idx})" class="p-2.5 rounded-xl bg-stone-900 hover:bg-rose-500/20 text-rose-400 text-xs flex-shrink-0"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        `).join('');
+    }
+}
+
+function editAdminCombo(idx) {
+    const c = heroShowcaseItems[idx];
+    if (!c) return;
+    document.getElementById('edit-combo-index').value = idx;
+    document.getElementById('combo-form-title').textContent = 'Editando Combo';
+    document.getElementById('cancel-combo-edit').classList.remove('hidden');
+    document.getElementById('combo-title').value = c.title;
+    document.getElementById('combo-badge').value = c.badge || '';
+    document.getElementById('combo-includes').value = c.includes;
+    document.getElementById('combo-old-price').value = c.oldPrice ? Number(String(c.oldPrice).replace(/\D/g, '')) : '';
+    document.getElementById('combo-price').value = c.numericPrice;
+    document.getElementById('combo-image').value = c.image;
+    const prev = document.getElementById('combo-preview-img');
+    if (prev) prev.src = c.image;
+}
+
+function resetComboForm() {
+    document.getElementById('admin-combo-form')?.reset();
+    document.getElementById('edit-combo-index').value = '-1';
+    document.getElementById('combo-form-title').textContent = 'Agregar Nuevo Combo / Oferta';
+    document.getElementById('cancel-combo-edit').classList.add('hidden');
+    const prev = document.getElementById('combo-preview-img');
+    if (prev) prev.src = 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=200&q=80';
+}
+
+function toggleAdminComboSoldOut(idx) {
+    const combo = heroShowcaseItems[idx];
+    if (!combo) return;
+    combo.soldOut = !combo.soldOut;
+    saveStoreData();
+    initCoverflow();
+    renderAdminLists();
+    showToast(combo.soldOut ? `"${combo.title}" marcado como agotado` : `"${combo.title}" disponible`);
+}
+
+function deleteAdminCombo(idx) {
+    heroShowcaseItems.splice(idx, 1);
+    saveStoreData();
+    initCoverflow();
+    renderAdminLists();
+    showToast('Combo eliminado');
+}
+
+function filterAdminMenuCategory(category) {
+    adminMenuCategoryFilter = category;
+    renderAdminLists();
+}
+
+function editAdminMenu(id) {
+    const m = menuItems.find(item => item.id === id);
+    if (!m) return;
+    document.getElementById('edit-menu-id').value = m.id;
+    document.getElementById('menu-form-title').textContent = 'Editando Plato';
+    document.getElementById('cancel-menu-edit').classList.remove('hidden');
+    document.getElementById('dish-name').value = m.name;
+    document.getElementById('dish-category').value = m.category;
+    document.getElementById('dish-price').value = m.price;
+    document.getElementById('dish-badge').value = m.badge || '';
+    document.getElementById('dish-image').value = m.image;
+    document.getElementById('dish-desc').value = m.desc;
+    const prev = document.getElementById('dish-preview-img');
+    if (prev) prev.src = m.image;
+}
+
+function resetMenuForm() {
+    document.getElementById('admin-menu-form')?.reset();
+    document.getElementById('edit-menu-id').value = '';
+    document.getElementById('menu-form-title').textContent = 'Agregar Nuevo Plato a La Carta';
+    document.getElementById('cancel-menu-edit').classList.add('hidden');
+    const prev = document.getElementById('dish-preview-img');
+    if (prev) prev.src = 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=200&q=80';
+}
+
+function toggleAdminMenuSoldOut(id) {
+    const item = menuItems.find(m => m.id === id);
+    if (!item) return;
+    item.soldOut = !item.soldOut;
+    saveStoreData();
+    renderMenu();
+    renderAdminLists();
+    showToast(item.soldOut ? `"${item.name}" agotado` : `"${item.name}" disponible`);
+}
+
+function deleteAdminMenu(id) {
+    menuItems = menuItems.filter(m => m.id !== id);
+    saveStoreData();
+    renderMenu();
+    renderAdminLists();
+    showToast('Plato eliminado');
+}
+
+function updateAdminHour(idx, field, val) {
+    if (!businessHours[idx]) return;
+    businessHours[idx][field] = val.trim();
+    saveStoreData();
+    renderHoursSection();
+    showToast('Horario actualizado');
+}
+
+function deleteAdminHour(idx) {
+    businessHours.splice(idx, 1);
+    saveStoreData();
+    renderHoursSection();
+    renderAdminLists();
+    showToast('Horario eliminado');
+}
+
+function updateThumbnail(type) {
+    const inputId = type === 'combo' ? 'combo-image' : 'dish-image';
+    const previewId = type === 'combo' ? 'combo-preview-img' : 'dish-preview-img';
+    const val = document.getElementById(inputId)?.value.trim();
+    const prev = document.getElementById(previewId);
+    if (prev && val) prev.src = val;
+}
+
+function handleImageUpload(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                    h = Math.round((h * maxDim) / w);
+                    w = maxDim;
+                } else {
+                    w = Math.round((w * maxDim) / h);
+                    h = maxDim;
+                }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+            const inputId = type === 'combo' ? 'combo-image' : 'dish-image';
+            const previewId = type === 'combo' ? 'combo-preview-img' : 'dish-preview-img';
+            const input = document.getElementById(inputId);
+            if (input) input.value = compressedDataUrl;
+            const prev = document.getElementById(previewId);
+            if (prev) prev.src = compressedDataUrl;
+            showToast('Imagen optimizada y cargada');
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function resetAllStoreData() {
+    menuItems = [...DEFAULT_MENU_ITEMS];
+    heroShowcaseItems = [...DEFAULT_HERO_COMBOS];
+    businessHours = [...DEFAULT_HOURS];
+    isManuallyClosed = false;
+    liveOrders = [];
+    reservations = [];
+    clientTableCode = '2026';
+    adminPanelKey = '1010';
+    saveStoreData();
+
+    const codeField = document.getElementById('admin-table-code-input');
+    if (codeField) codeField.value = clientTableCode;
+    const panelKeyField = document.getElementById('admin-panel-key-input');
+    if (panelKeyField) panelKeyField.value = adminPanelKey;
+
+    initCoverflow();
+    renderMenu();
+    renderHoursSection();
+    renderAdminLists();
+    renderLiveOrders();
+    renderAdminReservations();
+    showToast('Datos originales restaurados');
+}
+
+function openPreviewLightbox(src) {
+    const modal = document.getElementById('image-lightbox-modal');
+    const img = document.getElementById('lightbox-img');
+    if (!modal || !img || !src) return;
+    img.src = src;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeImageLightbox() {
+    const modal = document.getElementById('image-lightbox-modal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderMenu();
+    initCoverflow();
+    renderHoursSection();
+    updateOrderUI();
+    updateLiveMonitorUI();
+
+    document.getElementById('open-order-btn')?.addEventListener('click', () => {
+        if (isManuallyClosed) {
+            showToast('El local está cerrado y no estamos tomando pedidos');
+            return;
+        }
+        const drawer = document.getElementById('order-drawer');
+        drawer?.classList.remove('hidden');
+        drawer?.classList.add('flex');
+        toggleOrderModeFields();
+        renderCartSuggestions();
+    });
+
+    document.getElementById('close-order-btn')?.addEventListener('click', () => {
+        const drawer = document.getElementById('order-drawer');
+        drawer?.classList.add('hidden');
+        drawer?.classList.remove('flex');
+    });
+
+    document.getElementById('confirm-table-code-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!pendingOrderDraft) return;
+        const enteredCode = document.getElementById('client-table-code-input')?.value.trim().toUpperCase() || '';
+        const validCode = (clientTableCode || '2026').trim().toUpperCase();
+        if (enteredCode !== validCode) {
+            document.getElementById('table-code-error')?.classList.remove('hidden');
+            return;
+        }
+        completePendingOrder(enteredCode);
+    });
+
+    const resDateInput = document.getElementById('res-date');
+    if (resDateInput) {
+        const today = new Date().toISOString().split('T')[0];
+        resDateInput.value = today;
+        resDateInput.min = today;
+    }
+
+    document.getElementById('reservation-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('res-name').value.trim();
+        const phone = document.getElementById('res-phone').value.trim();
+        const date = document.getElementById('res-date').value;
+        const time = document.getElementById('res-time').value;
+        const guests = document.getElementById('res-guests').value;
+        const notes = document.getElementById('res-notes').value.trim() || 'Sin preferencias adicionales';
+
+        const reservation = { id: Date.now(), name, phone, date, time, guests, notes, createdAt: Date.now() };
+        reservations.unshift(reservation);
+        if (cloudBridge && typeof cloudBridge.saveReservation === 'function') {
+            cloudBridge.saveReservation(reservation);
+        }
+        lastReservationMessage = reservationMessage(reservation);
+
+        const summary = document.getElementById('reservation-summary');
+        if (summary) {
+            summary.innerHTML = `Gracias <strong class="text-white">${escapeHtml(name)}</strong>, tu solicitud para <strong class="text-amber-300">${escapeHtml(guests)}</strong> el día <strong class="text-white">${escapeHtml(date)}</strong> a las <strong class="text-amber-300">${escapeHtml(time)}</strong> quedó registrada.`;
+        }
+        const modal = document.getElementById('reservation-modal');
+        modal?.classList.remove('hidden');
+        modal?.classList.add('flex');
+    });
+
+    document.getElementById('send-res-wa')?.addEventListener('click', () => {
+        if (!lastReservationMessage) return;
+        window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(lastReservationMessage)}`, '_blank', 'noopener,noreferrer');
+        closeReservationModal();
+    });
+
+    document.getElementById('cf-prev')?.addEventListener('click', () => setCoverflowIndex(cfActiveIndex - 1));
+    document.getElementById('cf-next')?.addEventListener('click', () => setCoverflowIndex(cfActiveIndex + 1));
+
+    const cfWrapper = document.getElementById('coverflow-wrapper');
+    cfWrapper?.addEventListener('mouseenter', () => { cfIsHovered = true; });
+    cfWrapper?.addEventListener('mouseleave', () => { cfIsHovered = false; });
+
+    const cfTrackEl = document.getElementById('coverflow-track');
+    cfTrackEl?.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        cfIsDragging = true;
+        cfDragStartX = e.clientX;
+        cfDragDeltaX = 0;
+        cfTrackEl.setPointerCapture(e.pointerId);
+    });
+    cfTrackEl?.addEventListener('pointermove', (e) => {
+        if (!cfIsDragging) return;
+        cfDragDeltaX = e.clientX - cfDragStartX;
+        requestAnimationFrame(() => updateCoverflow(cfDragDeltaX));
+    });
+    const finishDrag = () => {
+        if (!cfIsDragging) return;
+        cfIsDragging = false;
+        if (cfDragDeltaX < -48) setCoverflowIndex(cfActiveIndex + 1);
+        else if (cfDragDeltaX > 48) setCoverflowIndex(cfActiveIndex - 1);
+        else requestAnimationFrame(() => updateCoverflow(0));
+        setTimeout(() => { cfDragDeltaX = 0; }, 50);
+    };
+    cfTrackEl?.addEventListener('pointerup', finishDrag);
+    cfTrackEl?.addEventListener('pointercancel', finishDrag);
+
+    window.addEventListener('resize', () => requestAnimationFrame(() => updateCoverflow(0)));
+
+    const mobileToggle = document.getElementById('mobile-toggle');
+    const mobileNav = document.getElementById('mobile-nav');
+    mobileToggle?.addEventListener('click', () => mobileNav?.classList.toggle('hidden'));
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+        link.addEventListener('click', () => mobileNav?.classList.add('hidden'));
+    });
+
+    const navbar = document.getElementById('navbar');
+    const scrollProgress = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        if (navbar) {
+            if (scrollY > 50) {
+                navbar.classList.add('glass-dark', 'py-3.5', 'shadow-2xl');
+                navbar.classList.remove('py-5');
+            } else {
+                navbar.classList.remove('glass-dark', 'py-3.5', 'shadow-2xl');
+                navbar.classList.add('py-5');
+            }
+        }
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        if (docHeight > 0 && scrollProgress) {
+            scrollProgress.style.width = `${(scrollY / docHeight) * 100}%`;
+        }
+    }, { passive: true });
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) entry.target.classList.add('active');
+        });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => revealObserver.observe(el));
+
+    document.getElementById('admin-lock-btn')?.addEventListener('click', () => {
+        if (isAdminUnlocked) {
+            openAdminPanel();
+        } else {
+            document.getElementById('admin-login-error')?.classList.add('hidden');
+            const passInput = document.getElementById('admin-password-input');
+            if (passInput) passInput.value = '';
+            const loginModal = document.getElementById('admin-login-modal');
+            loginModal?.classList.remove('hidden');
+            loginModal?.classList.add('flex');
+            setTimeout(() => passInput?.focus(), 80);
+        }
+    });
+
+    document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pass = document.getElementById('admin-password-input')?.value.trim();
+        if (pass === adminPanelKey) {
+            isAdminUnlocked = true;
+            const lockIcon = document.getElementById('admin-lock-icon');
+            if (lockIcon) {
+                lockIcon.classList.remove('fa-lock');
+                lockIcon.classList.add('fa-lock-open', 'text-amber-400');
+            }
+            closeAdminLogin();
+            openAdminPanel();
+            showToast('Modo administración activado');
+        } else {
+            document.getElementById('admin-login-error')?.classList.remove('hidden');
+        }
+    });
+
+    document.getElementById('admin-hour-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const days = document.getElementById('new-hour-days').value.trim();
+        const schedule = document.getElementById('new-hour-time').value.trim();
+        if (!days || !schedule) return;
+        businessHours.push({ days, schedule });
+        saveStoreData();
+        renderHoursSection();
+        renderAdminLists();
+        document.getElementById('admin-hour-form').reset();
+        showToast('Nuevo horario agregado');
+    });
+
+    document.getElementById('admin-combo-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editIdx = Number(document.getElementById('edit-combo-index').value);
+        const oldNumInput = document.getElementById('combo-old-price').value.trim();
+        const oldNum = oldNumInput ? Number(oldNumInput) : 0;
+        const newNum = Number(document.getElementById('combo-price').value);
+        const imgUrl = document.getElementById('combo-image').value.trim();
+
+        const comboObj = {
+            id: editIdx >= 0 ? heroShowcaseItems[editIdx].id : Date.now(),
+            title: document.getElementById('combo-title').value.trim(),
+            badge: document.getElementById('combo-badge').value.trim(),
+            includes: document.getElementById('combo-includes').value.trim(),
+            oldPrice: oldNum ? '$' + oldNum.toLocaleString() : '',
+            price: '$' + newNum.toLocaleString(),
+            numericPrice: newNum,
+            image: imgUrl,
+            featuredImg: imgUrl,
+            soldOut: editIdx >= 0 ? (heroShowcaseItems[editIdx]?.soldOut || false) : false
+        };
+
+        if (editIdx >= 0) {
+            heroShowcaseItems[editIdx] = comboObj;
+            showToast('Combo actualizado');
+        } else {
+            heroShowcaseItems.push(comboObj);
+            cfActiveIndex = heroShowcaseItems.length - 1;
+            showToast('Nuevo combo agregado');
+        }
+
+        saveStoreData();
+        resetComboForm();
+        initCoverflow();
+        renderAdminLists();
+    });
+
+    document.getElementById('admin-menu-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('edit-menu-id').value;
+        const dishObj = {
+            id: editId ? Number(editId) : Date.now(),
+            name: document.getElementById('dish-name').value.trim(),
+            category: document.getElementById('dish-category').value,
+            price: Number(document.getElementById('dish-price').value),
+            badge: document.getElementById('dish-badge').value.trim(),
+            image: document.getElementById('dish-image').value.trim(),
+            desc: document.getElementById('dish-desc').value.trim(),
+            soldOut: editId ? (menuItems.find(m => m.id === Number(editId))?.soldOut || false) : false
+        };
+
+        if (editId) {
+            const index = menuItems.findIndex(m => m.id === Number(editId));
+            if (index >= 0) menuItems[index] = dishObj;
+            showToast('Plato actualizado');
+        } else {
+            menuItems.unshift(dishObj);
+            showToast('Nuevo plato agregado');
+        }
+
+        saveStoreData();
+        resetMenuForm();
+        renderMenu();
+        renderAdminLists();
+    });
+
+    const canvas = document.getElementById('ember-canvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = canvas.offsetWidth;
+        let height = canvas.height = canvas.offsetHeight;
+        window.addEventListener('resize', () => {
+            width = canvas.width = canvas.offsetWidth;
+            height = canvas.height = canvas.offsetHeight;
+        });
+        const embers = Array.from({ length: 42 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 2.2 + 0.8,
+            speedY: Math.random() * 0.65 + 0.25,
+            speedX: (Math.random() - 0.5) * 0.4,
+            alpha: Math.random() * 0.7 + 0.2
+        }));
+        function animateEmbers() {
+            ctx.clearRect(0, 0, width, height);
+            embers.forEach(p => {
+                p.y -= p.speedY;
+                p.x += p.speedX + Math.sin(p.y * 0.015) * 0.2;
+                if (p.y < -10) {
+                    p.y = height + 10;
+                    p.x = Math.random() * width;
+                }
+                ctx.beginPath();
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2.5);
+                gradient.addColorStop(0, `rgba(253, 224, 71, ${p.alpha})`);
+                gradient.addColorStop(0.5, `rgba(245, 158, 11, ${p.alpha * 0.6})`);
+                gradient.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                ctx.fillStyle = gradient;
+                ctx.arc(p.x, p.y, p.radius * 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            requestAnimationFrame(animateEmbers);
+        }
+        animateEmbers();
+    }
+});
+</script>
+
+<!-- SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE FIRESTORE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc,
+    deleteDoc,
+    collection,
+    onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+// REEMPLAZÁ ESTOS 6 VALORES CON LOS DE TU PROYECTO EN FIREBASE CONSOLE
+const firebaseConfig = {
+    apiKey: "AIzaSyB8lnQ9h5D_lYLsrDveN5EiLa1Sr6YFOhI",
+    authDomain: "restaurante-2-aec21.firebaseapp.com",
+    projectId: "restaurante-2-aec21",
+    storageBucket: "restaurante-2-aec21.firebasestorage.app",
+    messagingSenderId: "311961649392",
+    appId: "1:311961649392:web:aa03fe080ae6a1fe4f0235",
+    measurementId: "G-QZX2D4RQV3"
+};
+
+async function initAureliaFirebase() {
+    if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "TU_API_KEY") {
+        updateCloudSyncBadge('offline', 'Falta pegar firebaseConfig');
+        return;
+    }
+
+    try {
+        const appId = "aurelia-restaurante";
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        await signInAnonymously(auth);
+        if (!auth.currentUser) {
+            updateCloudSyncBadge('offline', 'Sin autenticación nube');
+            return;
+        }
+
+        const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'aurelia_settings', 'main');
+        const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'aurelia_orders');
+        const reservationsCol = collection(db, 'artifacts', appId, 'public', 'data', 'aurelia_reservations');
+
+        const knownOrderIds = new Set();
+        let initialOrdersLoaded = false;
+
+        cloudBridge = {
+            async saveConfig() {
+                try {
+                    await setDoc(configRef, {
+                        menuItemsJson: JSON.stringify(menuItems),
+                        heroShowcaseItemsJson: JSON.stringify(heroShowcaseItems),
+                        businessHoursJson: JSON.stringify(businessHours),
+                        isManuallyClosed: Boolean(isManuallyClosed),
+                        clientTableCode: clientTableCode || '2026',
+                        adminPanelKey: adminPanelKey || '1010',
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (err) {
+                    console.error('Error guardando configuración:', err);
+                    showToast('Error al sincronizar cambios en la nube');
+                }
+            },
+            async saveOrder(orderObj) {
+                try {
+                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', 'aurelia_orders', String(orderObj.id));
+                    await setDoc(orderRef, {
+                        ...orderObj,
+                        itemsJson: JSON.stringify(orderObj.items || []),
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (err) {
+                    console.error('Error guardando pedido:', err);
+                }
+            },
+            async deleteOrder(orderId) {
+                try {
+                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', 'aurelia_orders', String(orderId));
+                    await deleteDoc(orderRef);
+                } catch (err) {
+                    console.error('Error eliminando pedido:', err);
+                }
+            },
+            async saveReservation(resObj) {
+                try {
+                    const resRef = doc(db, 'artifacts', appId, 'public', 'data', 'aurelia_reservations', String(resObj.id));
+                    await setDoc(resRef, { ...resObj, updatedAt: Date.now() }, { merge: true });
+                } catch (err) {
+                    console.error('Error guardando reserva:', err);
+                }
+            },
+            async deleteReservation(resId) {
+                try {
+                    const resRef = doc(db, 'artifacts', appId, 'public', 'data', 'aurelia_reservations', String(resId));
+                    await deleteDoc(resRef);
+                } catch (err) {
+                    console.error('Error eliminando reserva:', err);
+                }
+            }
+        };
+
+        const initialSnap = await getDoc(configRef);
+        if (!initialSnap.exists()) {
+            await cloudBridge.saveConfig();
+        }
+
+        updateCloudSyncBadge('connected', 'Conectado · Tiempo real');
+
+        // Escucha en vivo de catálogo, combos, horarios y cierre manual
+        onSnapshot(configRef, (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+
+            if (data.menuItemsJson) {
+                try { menuItems = JSON.parse(data.menuItemsJson); } catch (_) {}
+            }
+            if (data.heroShowcaseItemsJson) {
+                try { heroShowcaseItems = JSON.parse(data.heroShowcaseItemsJson); } catch (_) {}
+            }
+            if (data.businessHoursJson) {
+                try { businessHours = JSON.parse(data.businessHoursJson); } catch (_) {}
+            }
+            if (typeof data.isManuallyClosed === 'boolean') {
+                isManuallyClosed = data.isManuallyClosed;
+            }
+            if (data.clientTableCode) {
+                clientTableCode = data.clientTableCode;
+                const codeField = document.getElementById('admin-table-code-input');
+                if (codeField && document.activeElement !== codeField) codeField.value = clientTableCode;
+            }
+            if (data.adminPanelKey) {
+                adminPanelKey = data.adminPanelKey;
+                const keyField = document.getElementById('admin-panel-key-input');
+                if (keyField && document.activeElement !== keyField) keyField.value = adminPanelKey;
+            }
+
+            renderMenu();
+            initCoverflow();
+            renderHoursSection();
+            renderAdminLists();
+        }, (err) => {
+            console.error('Error en listener de catálogo:', err);
+            updateCloudSyncBadge('offline', 'Error de sincronización');
+        });
+
+        // Escucha en vivo de pedidos entrantes desde otros dispositivos
+        onSnapshot(ordersCol, (snapshot) => {
+            const fetched = [];
+            let hasNewPending = false;
+
+            snapshot.forEach((docSnap) => {
+                const raw = docSnap.data();
+                let parsedItems = Array.isArray(raw.items) ? raw.items : [];
+                if (raw.itemsJson) {
+                    try { parsedItems = JSON.parse(raw.itemsJson); } catch (_) {}
+                }
+                const order = { ...raw, id: raw.id || docSnap.id, items: parsedItems };
+                fetched.push(order);
+
+                if (initialOrdersLoaded && !knownOrderIds.has(String(order.id)) && order.status === 'pendiente') {
+                    hasNewPending = true;
+                }
+                knownOrderIds.add(String(order.id));
+            });
+
+            fetched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            liveOrders = fetched;
+            initialOrdersLoaded = true;
+
+            saveLiveOrders();
+            renderLiveOrders();
+
+            if (hasNewPending && isLiveMonitorActive) {
+                playNewOrderChime();
+                if (isAdminUnlocked) {
+                    showToast('🔔 ¡Nuevo pedido recibido en tiempo real!');
+                }
+            }
+        });
+
+        // Escucha en vivo de reservas
+        onSnapshot(reservationsCol, (snapshot) => {
+            const fetched = [];
+            snapshot.forEach((docSnap) => {
+                const raw = docSnap.data();
+                fetched.push({ ...raw, id: raw.id || docSnap.id });
+            });
+            fetched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            reservations = fetched;
+            renderAdminReservations();
+        });
+
+    } catch (err) {
+        console.error('Error iniciando Firebase:', err);
+        updateCloudSyncBadge('offline', 'Modo sesión local');
+    }
+}
+
+initAureliaFirebase();
+</script>
+</body>
+</html>
