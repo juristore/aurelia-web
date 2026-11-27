@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AURELIA | Edición Especial Navidad</title>
+    <title>AURELIA | Navidad &amp; Fiestas · Cocina de Autor</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
                         serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        festive: ['"Great Vibes"', 'cursive'],
                         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
                     },
                     colors: {
@@ -77,11 +78,22 @@
             100% { background-position: 200% center; }
         }
         .text-gold-shimmer {
-            background: linear-gradient(90deg, #c5933e 0%, #fce1a6 45%, #d49b38 70%, #c5933e 100%);
-            background-size: 200% auto;
+            background: linear-gradient(90deg, #f59e0b 0%, #fef08a 38%, #fb7185 68%, #f59e0b 100%);
+            background-size: 220% auto;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: shimmerGold 5s linear infinite;
+            animation: shimmerGold 5.5s linear infinite;
+        }
+        .festive-ribbon {
+            background: linear-gradient(90deg, #7f1d1d 0%, #064e3b 50%, #7f1d1d 100%);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+        }
+        @keyframes bulbTwinkle {
+            0%, 100% { opacity: 0.45; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+        .xmas-bulb {
+            animation: bulbTwinkle 2.2s ease-in-out infinite;
         }
 
         .glass-dark {
@@ -246,8 +258,26 @@
     </div>
 </header>
 
+<!-- GUIRNALDA NAVIDEÑA SUPERIOR -->
+<div class="festive-ribbon relative z-40 pt-20 sm:pt-[5.25rem] pb-2 px-4 text-center">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-amber-100 font-medium">
+        <span class="inline-flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2 h-2 rounded-full bg-rose-400 xmas-bulb shadow-[0_0_8px_#fb7185]"></span>
+            <span class="w-2 h-2 rounded-full bg-amber-300 xmas-bulb shadow-[0_0_8px_#fde047]" style="animation-delay:0.4s"></span>
+            <span class="w-2 h-2 rounded-full bg-emerald-300 xmas-bulb shadow-[0_0_8px_#6ee7b7]" style="animation-delay:0.8s"></span>
+            <span class="w-2 h-2 rounded-full bg-sky-300 xmas-bulb shadow-[0_0_8px_#7dd3fc]" style="animation-delay:1.2s"></span>
+        </span>
+        <span>✨ <strong class="text-amber-300">¡Felices Fiestas en AURELIA!</strong> Menú navideño, brindis con espumante y cajas de regalo gourmet.</span>
+        <span class="inline-flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 xmas-bulb shadow-[0_0_8px_#6ee7b7]" style="animation-delay:0.2s"></span>
+            <span class="w-2 h-2 rounded-full bg-rose-400 xmas-bulb shadow-[0_0_8px_#fb7185]" style="animation-delay:0.7s"></span>
+            <span class="w-2 h-2 rounded-full bg-amber-300 xmas-bulb shadow-[0_0_8px_#fde047]" style="animation-delay:1.1s"></span>
+        </span>
+    </div>
+</div>
+
 <!-- SECCIÓN HERO & CARRUSEL COVERFLOW -->
-<section id="inicio" class="relative min-h-screen flex flex-col justify-between overflow-hidden pt-24 sm:pt-28 pb-10 bg-[#080706]">
+<section id="inicio" class="relative min-h-screen flex flex-col justify-between overflow-hidden pt-6 sm:pt-8 pb-10 bg-[#080706]">
     <div class="absolute inset-0 z-0">
         <img id="hero-featured-img" src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1920&q=85" alt="Café de especialidad y gastronomía Aurelia" class="w-full h-full object-cover animate-ken-burns opacity-60 transition-opacity duration-700">
         <div class="absolute inset-0 bg-gradient-to-r from-[#070605]/95 via-[#090807]/65 to-[#070605]/30"></div>
@@ -263,13 +293,14 @@
                 Especial Navidad · Café &amp; Alta Cocina
             </span>
 
+            <span class="font-festive text-3xl sm:text-4xl text-rose-300/95 block mb-1 drop-shadow">¡Celebremos la magia de la Navidad!</span>
             <h1 class="font-serif text-4xl sm:text-6xl md:text-[4.15rem] font-bold tracking-tight text-[#fbf7f0] leading-[1.05] mb-4 drop-shadow-lg">
                 Café Artesanal &amp;<br>
-                <span class="text-gold-shimmer">Cocina de Autor</span>
+                <span class="text-gold-shimmer">Mesa Navideña</span>
             </h1>
 
             <p class="text-stone-200/90 max-w-md text-sm sm:text-base font-normal leading-relaxed mb-6 drop-shadow">
-                Brindis de temporada, aromas a canela, fuego lento y mesas vestidas de fiesta para celebrar juntos esta Navidad.
+                Aromas a canela, pan dulce tibio, brindis bajo luces cálidas y carnes a las brasas para compartir una Nochebuena inolvidable.
             </p>
 
             <div class="flex flex-wrap items-center gap-3.5 mb-5">
@@ -341,9 +372,9 @@
 <!-- SECCIÓN LA CARTA -->
 <section id="carta" class="py-20 px-6 max-w-7xl mx-auto">
     <div class="text-center max-w-3xl mx-auto mb-12 reveal">
-        <span class="text-xs uppercase tracking-[0.3em] text-amber-400 font-bold block mb-3">Gastronomía de Autor</span>
-        <h2 class="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold mb-4">Nuestra Carta de Temporada</h2>
-        <p class="text-stone-400 text-sm sm:text-base">Seleccioná una categoría para descubrir nuestros platos o agregalos a tu comanda para pedir en mesa o retiro.</p>
+        <span class="font-festive text-3xl sm:text-4xl text-rose-300 block mb-1">Sabores de Nochebuena &amp; Fin de Año</span>
+        <h2 class="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold mb-4">Carta Especial <span class="italic text-gold-shimmer">Navideña</span></h2>
+        <p class="text-stone-300/90 text-sm sm:text-base">Platos festivos, dulces de estación, cafés especiados y brindis de autor. Elegí tu categoría y armá tu pedido navideño.</p>
     </div>
 
     <div id="menu-closed-notice" class="hidden max-w-2xl mx-auto mb-8 p-5 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-center">
@@ -1038,12 +1069,12 @@
 const DEFAULT_MENU_ITEMS = [
     {
         id: 1,
-        name: "Provoleta Ahumada al Quebracho",
+        name: "Provoleta Navideña con Miel & Romero",
         category: "Entradas",
         price: 14500,
-        badge: "Clásico de la Casa",
+        badge: "🎄 Especial Fiestas",
         image: "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=800&q=80",
-        desc: "Queso provolone estacionado fundido en hierro con tomates reliquia confitados, chimichurri de hierbas frescas y pan de masa madre."
+        desc: "Provolone estacionado fundido en hierro con miel de romero, tomates confitados, nueces tostadas y pan tibio de masa madre."
     },
     {
         id: 2,
@@ -1065,12 +1096,12 @@ const DEFAULT_MENU_ITEMS = [
     },
     {
         id: 4,
-        name: "Ojo de Bife Madurado 35 Días (450g)",
+        name: "Ojo de Bife de Fiesta Madurado (450g)",
         category: "Brasas & Principales",
         price: 36500,
-        badge: "Estrella Brasas",
+        badge: "✨ Mesa de Navidad",
         image: "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
-        desc: "Corte seleccionado sellado a fuego vivo, acompañado de milhojas de papas andinas, manteca de ajo negro y reducción de Malbec."
+        desc: "Corte de selección sellado a las brasas con manteca de romero y ajo negro, milhojas de papas andinas y reducción festiva de Malbec."
     },
     {
         id: 5,
@@ -1092,12 +1123,12 @@ const DEFAULT_MENU_ITEMS = [
     },
     {
         id: 7,
-        name: "Volcán Tibio de Dulce de Leche",
+        name: "Volcán Navideño de Cacao, Canela & Dulce de Leche",
         category: "Postres",
         price: 12900,
-        badge: "Favorito",
+        badge: "🎅 Dulce de Navidad",
         image: "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=800&q=80",
-        desc: "Corazón fundido de dulce de leche artesanal acompañado de helado de crema americana y tierra de cacao amargo."
+        desc: "Corazón tibio de dulce de leche con un toque de canela navideña, helado artesanal de crema y crocante de almendras garrapiñadas."
     },
     {
         id: 8,
@@ -1119,12 +1150,12 @@ const DEFAULT_MENU_ITEMS = [
     },
     {
         id: 10,
-        name: "Flat White & Croissant de Manteca",
+        name: "Flat White Canela & Pan Dulce Artesanal",
         category: "Desayunos & Meriendas",
         price: 8900,
-        badge: "Especialidad",
+        badge: "🎄 Sabor de Fiestas",
         image: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80",
-        desc: "Doble shot de café de especialidad con leche texturizada y croissant artesanal recién horneado."
+        desc: "Doble shot de café de especialidad perfumado con canela y cardamomo, acompañado de porción de pan dulce artesanal con frutos secos."
     },
     {
         id: 11,
@@ -3000,7 +3031,7 @@ document.addEventListener('DOMContentLoaded', () => {
             width = canvas.width = canvas.offsetWidth;
             height = canvas.height = canvas.offsetHeight;
         });
-        const snowflakes = Array.from({ length: 50 }, () => ({
+        const snowflakes = Array.from({ length: 72 }, () => ({
             x: Math.random() * width,
             y: Math.random() * height,
             size: Math.random() * 5.2 + 3.2,
